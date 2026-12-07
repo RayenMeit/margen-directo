@@ -154,7 +154,7 @@ function gancho() {
   const y = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes.join('');
   return h('div', { class: 'gancho' },
     h('p', {}, `Un festival ficticio de ${miles(data.proyecto.aforo)} personas. Sobre el papel le quedaron ${euros(k.resultado)}.`),
-    h('p', {}, `Revisando sus documentos aparecieron ${euros(k.confirmado)} pagados de más: ${y}.`),
+    h('p', {}, `Revisando sus documentos aparecieron ${euros(k.confirmado)} por encima del precio de referencia: ${y}.`),
     h('p', { class: 'gancho-enlace' }, h('a', { href: '#/no-cuadra' }, 'Ver las partidas que superan la referencia →')));
 }
 
@@ -360,7 +360,7 @@ function pintar(enfocar) {
   document.querySelectorAll('.vistas a').forEach((a) => {
     if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  $('#cierre').hidden = v !== 'queda';
+  $('#cierre').hidden = v === 'entra';
   pintarFranja();
   if (enfocar) $('#titulo-vista').focus();
 }

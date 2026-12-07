@@ -120,9 +120,9 @@ html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`) ? 
 const prohibido = [/\bfetch\s*\(/, /XMLHttpRequest/, /localStorage/, /sessionStorage/, /document\.cookie/, /sendBeacon/, /\bWebSocket\b/, /\bEventSource\b/, /indexedDB/, /https?:\/\//, /\bstyle\s*=/, /<script(?![^>]*\bsrc=)[^>]*>/, /\bon[a-z]+\s*=\s*["']/];
 // Únicas URL externas admitidas, exactas y en un href de index.html: el botón «Elige un evento» y el enlace al calendario
 // (con sus UTM). En el HTML los & van escritos como &amp;. Cualquier otra URL falla.
-const URL_BOTON = 'href="https://brainstreaming.tech/cierre/#empezar"';
-const URL_CIERRE = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12"';
-for (const [nombre, u] of [['botón «Elige un evento»', URL_BOTON], ['enlace al calendario', URL_CIERRE]]) {
+const URL_BOTON = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=boton#empezar"';
+const URL_CIERRE = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=hablar"';
+for (const [nombre, u] of [['botón «Elige un evento»', URL_BOTON], ['enlace «Prefiero hablarlo antes»', URL_CIERRE]]) {
   const n = html.split(u).length - 1;
   n === 1 ? ok(`URL externa exacta del ${nombre}: 1 vez`) : mal(`el href del ${nombre} aparece ${n} veces (debe ser 1)`);
 }
