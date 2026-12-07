@@ -6,7 +6,7 @@ import * as P from './presentacion.js';
 
 const VISTAS = {
   'entra': { titulo: 'Lo que entró', pintar: vistaEntra },
-  'no-cuadra': { titulo: 'Lo que no cuadra', pintar: vistaNoCuadra },
+  'no-cuadra': { titulo: 'Lo que supera la referencia', pintar: vistaNoCuadra },
   'queda': { titulo: 'Lo que queda', pintar: vistaQueda },
 };
 const ETIQUETA = { detectado: 'Por revisar', confirmado: 'Confirmado', justificado: 'Justificado', no_aplica: 'No aplica' };
@@ -155,17 +155,17 @@ function gancho() {
   return h('div', { class: 'gancho' },
     h('p', {}, `Un festival ficticio de ${miles(data.proyecto.aforo)} personas. Sobre el papel le quedaron ${euros(k.resultado)}.`),
     h('p', {}, `Revisando sus documentos aparecieron ${euros(k.confirmado)} pagados de más: ${y}.`),
-    h('p', { class: 'gancho-enlace' }, h('a', { href: '#/no-cuadra' }, 'Ver lo que no cuadra →')));
+    h('p', { class: 'gancho-enlace' }, h('a', { href: '#/no-cuadra' }, 'Ver las partidas que superan la referencia →')));
 }
 
 function comoFunciona() {
   return h('section', { class: 'como', 'aria-labelledby': 't-como' },
     h('h2', { id: 't-como' }, 'Cómo funciona'),
     h('ol', { class: 'pasos' },
-      h('li', {}, 'Me mandas presupuestos, facturas y liquidaciones.'),
-      h('li', {}, 'Los vuelco yo: tú no rellenas nada.'),
-      h('li', {}, 'Lo revisamos juntos en 20 minutos.')),
-    h('p', { class: 'nota' }, 'Con tus datos reales firmamos antes un NDA. Nada entra sin él.'));
+      h('li', {}, 'Eliges un evento y me pasas su presupuesto y sus facturas.'),
+      h('li', {}, 'Firmamos la confidencialidad antes de que me mandes nada.'),
+      h('li', {}, 'Te lo devuelvo revisado en 72 horas.')),
+    h('p', { class: 'nota' }, 'Las 72 horas cuentan desde que llega la documentación completa.'));
 }
 
 function lista(items) { return h('ul', { class: 'lista' }, items); }
@@ -175,7 +175,7 @@ function fila(titulo, importe, detalle) {
     detalle ? h('p', { class: 'fila-d' }, detalle) : null);
 }
 
-// ── vista: lo que no cuadra (ronda 4: tres avisos a la vista; el resto y el detalle, plegados) ──
+// ── vista: lo que supera la referencia (ronda 4: tres avisos a la vista; el resto y el detalle, plegados) ──
 const A_LA_VISTA = ['A01', 'A02', 'A03'];   // A03 (justificado) se puede pasar a «Confirmar» para ver cambiar la franja
 const NOMBRE_CORTO = { SEGURIDAD: 'Vigilante', TECNICOS_AV: 'Técnicos de sonido y luz', CARPAS: 'Carpa backstage', ENERGIA: 'Grupo electrógeno', PERSONAL: 'Dirección de producción propia' };
 const TIPO_CORTO = { factura_recibida: 'Factura', presupuesto_proveedor: 'Presupuesto', liquidacion: 'Liquidación' };
@@ -250,12 +250,13 @@ function cambiarAviso(ev) {
   viejo.replaceWith(tarjetaAviso(a));
   document.getElementById(`t-${id}`).focus();
   const k = L.cierre(data, estado.avisos);
-  anunciar(`Aviso «${tituloCorto(a)}»: ${ETIQUETA[nuevo].toLowerCase()}. Corregido ${euros(k.corregido)}. Por revisar ${euros(k.detectado)}.`);
+  anunciar(`Aviso «${tituloCorto(a)}»: ${ETIQUETA[nuevo].toLowerCase()}. A precio de referencia ${euros(k.corregido)}. Por revisar ${euros(k.detectado)}.`);
 }
 
 // ── vista: lo que queda (estructura de la maqueta de dirección visual: 2026 | 2027 con el colchón como paso propio) ──
 function vistaQueda(main) {
   main.append(
+    h('p', { class: 'nota' }, 'Las previsiones son estimaciones, no garantías.'),
     h('div', { class: 'mitades' },
       h('article', { class: 'mitad', 'aria-labelledby': 't-quedo' },
         h('h2', { id: 't-quedo' }, h('span', { class: 'e e-verde' }, '2026'), ' Lo que te quedó'),
