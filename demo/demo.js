@@ -1,13 +1,14 @@
-// Demo pública de Margen Directo (solo lectura, datos ficticios). Sin red, sin cookies, sin almacenamiento:
-// todo el estado vive en memoria y «Volver al ejemplo original» lo reinicia.
+// Demo pública de Margen Directo (solo lectura, datos ficticios). Sin red: el estado del ejemplo vive en memoria y
+// «Volver al ejemplo original» lo reinicia. Lo único que sale o se guarda es la analítica con consentimiento (analitica.js).
 import data from './data.js';
+import * as A from './analitica.js';
 import * as L from './logica.js';
 import * as P from './presentacion.js';
 
 const VISTAS = {
-  'entra': { titulo: 'Lo que entró', pintar: vistaEntra },
-  'no-cuadra': { titulo: 'Lo que supera la referencia', pintar: vistaNoCuadra },
-  'queda': { titulo: 'Lo que queda', pintar: vistaQueda },
+  'entra': { titulo: 'Lo que entró', ga: '/demo/entra', pintar: vistaEntra },
+  'no-cuadra': { titulo: 'Lo que supera la referencia', ga: '/demo/supera', pintar: vistaNoCuadra },
+  'queda': { titulo: 'Lo que queda', ga: '/demo/queda', pintar: vistaQueda },
 };
 const ETIQUETA = { detectado: 'Por revisar', confirmado: 'Confirmado', justificado: 'Justificado', no_aplica: 'No aplica' };
 const ACCION = { confirmado: 'Confirmar', justificado: 'Justificar', no_aplica: 'No aplica', detectado: 'Reabrir' };
@@ -361,6 +362,7 @@ function pintar(enfocar) {
     if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   $('#cierre').hidden = v === 'entra';
+  A.vista(VISTAS[v].ga, VISTAS[v].titulo);
   pintarFranja();
   if (enfocar) $('#titulo-vista').focus();
 }
@@ -374,4 +376,5 @@ function reiniciar() {
 
 window.addEventListener('hashchange', () => pintar(true));
 $('#reiniciar').addEventListener('click', reiniciar);
+A.iniciar();
 pintar(false);

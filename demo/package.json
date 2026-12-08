@@ -1,5 +1,11 @@
 {
   "private": true,
   "type": "module",
-  "description": "Demo pública de Margen Directo (caso ficticio). Sin dependencias: solo Node para las comprobaciones de tools/."
+  "description": "Demo pública de Margen Directo (caso ficticio). Las comprobaciones de tools/ solo necesitan Node; tools/generar-og.mjs (og.png) necesita Playwright.",
+  "scripts": {
+    "og": "node tools/generar-og.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
 }
