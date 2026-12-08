@@ -193,6 +193,8 @@ a { color: var(--d-acento); }
 .btn-cierre { display: inline-flex; align-items: center; min-height: 48px; padding: 1em 1.9em; background: var(--d-morado); color: var(--d-texto);
   font: 600 1rem/1 var(--d-f-texto); text-decoration: none; clip-path: polygon(var(--d-corte) 0, 100% 0, calc(100% - var(--d-corte)) 100%, 0 100%); }
 .cierre :focus-visible { outline-color: var(--d-acento-texto); }
+.cierre-acciones { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.enlace-cierre { display: inline-flex; align-items: center; min-height: 44px; color: var(--d-acento-texto); font-weight: 600; text-underline-offset: .25em; }
 
 .riesgo-mitigar .fila-t::before { content: "▲ "; }
 .riesgo-vigilar .fila-t::before { content: "● "; }
@@ -211,7 +213,7 @@ a { color: var(--d-acento); }
   .leyenda { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cierre { padding: 2.5rem 1.5rem; display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 2.5rem; }
   .cierre h2, .cierre p { grid-column: 1; }
-  .cierre .btn-cierre { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .cierre .cierre-acciones { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }
 @media (min-width: 64rem) {
   .tarjetas { grid-template-columns: repeat(4, minmax(0, 1fr)); }

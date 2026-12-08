@@ -118,17 +118,37 @@ html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`) ? 
 /<meta name="robots" content="noindex">/.test(html) ? ok('noindex') : mal('falta <meta name="robots" content="noindex">');
 /<html lang="es">/.test(html) ? ok('lang="es"') : mal('falta lang="es"');
 const prohibido = [/\bfetch\s*\(/, /XMLHttpRequest/, /localStorage/, /sessionStorage/, /document\.cookie/, /sendBeacon/, /\bWebSocket\b/, /\bEventSource\b/, /indexedDB/, /https?:\/\//, /\bstyle\s*=/, /<script(?![^>]*\bsrc=)[^>]*>/, /\bon[a-z]+\s*=\s*["']/];
-// Única URL externa admitida: el enlace del bloque de cierre, exacta y en un href de index.html. Cualquier otra falla.
-// (en el HTML, los & van escritos como &amp;; el navegador lo lee como la URL exacta con sus parámetros UTM)
-const URL_CIERRE = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12"';
-const nCierre = html.split(URL_CIERRE).length - 1;
-nCierre === 1 ? ok('una sola URL externa: el href exacto del bloque de cierre') : mal(`el href del bloque de cierre aparece ${nCierre} veces (debe ser 1)`);
+// Únicas URL externas admitidas, exactas y en un href de index.html: el botón «Elige un evento» y el enlace al calendario
+// (con sus UTM). En el HTML los & van escritos como &amp;. Cualquier otra URL falla.
+const URL_BOTON = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=boton#empezar"';
+const URL_CIERRE = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=hablar"';
+for (const [nombre, u] of [['botón «Elige un evento»', URL_BOTON], ['enlace «Prefiero hablarlo antes»', URL_CIERRE]]) {
+  const n = html.split(u).length - 1;
+  n === 1 ? ok(`URL externa exacta del ${nombre}: 1 vez`) : mal(`el href del ${nombre} aparece ${n} veces (debe ser 1)`);
+}
 let red = 0;
 for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
-  const t = p.endsWith('index.html') ? leer(p).split(URL_CIERRE).join('') : leer(p);
+  const t = p.endsWith('index.html') ? leer(p).split(URL_CIERRE).join('').split(URL_BOTON).join('') : leer(p);
   for (const r of prohibido) if (r.test(t)) { mal(`${rel(p)}: patrón no permitido ${r}`); red++; }
 }
 if (!red) ok('sin red, cookies, almacenamiento, estilos o scripts en línea ni manejadores en atributos');
+
+// Ningún correo en el repositorio público: falla con cualquier enlace de correo o con el prefijo del correo del administrador
+// en cualquier archivo de texto de demo/ (también en tools/). Las cadenas se montan por partes para que este archivo no las contenga.
+const CORREOS = [new RegExp('mail' + 'to:', 'i'), new RegExp('diego' + '@', 'i')];
+let correos = 0;
+for (const p of texto) for (const r of CORREOS) if (r.test(leer(p))) { mal(`${rel(p)} contiene un correo o enlace de correo (${r.source.replace('\\', '')})`); correos++; }
+if (!correos) ok('ningún enlace de correo ni prefijo del correo del administrador en demo/');
+
+// Vocabulario vetado en lo que se publica (html, js, json): «cuadra» (salvo la ruta #/no-cuadra y nombres de código),
+// «cierra/cerramos», «sabes», «gratis». Las rutas y funciones con «cuadra» pegado a otra palabra o a un guion no cuentan.
+const VOCAB = [/(?<![\w-])cuadra\b/i, /\bcierra\b/i, /\bcerramos\b/i, /\bsabes\b/i, /\bgratis\b/i];
+let vocab = 0;
+for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && /\.(html|js|json)$/.test(p))) {
+  const t = leer(p);
+  for (const r of VOCAB) { const m = t.match(r); if (m) { mal(`${rel(p)} contiene vocabulario vetado: «${m[0]}»`); vocab++; } }
+}
+if (!vocab) ok('sin vocabulario vetado (cuadra, cierra, cerramos, sabes, gratis)');
 
 // 5. data.js = data.json
 const djs = leer(path.join(DEMO, 'data.js'));
