@@ -16,6 +16,7 @@ Abrir `http://localhost:8000/`.
 
 - `index.html`, `demo.css`, `tokens.css`, `demo.js`: la página. CSP estricta por `<meta>`, `noindex` y vista previa para compartir (`og:*`, `twitter:card`).
 - `analitica.js`: aviso de cookies y GA4 con consentimiento. Único archivo que toca `localStorage`, cookies y red.
+- `cookies/index.html`: política de cookies de la demo (HTML estático, sin JavaScript).
 - `og.png`: imagen de la vista previa (1200×630, < 300 KB), generada con `tools/generar-og.mjs` (Playwright; `npm install` en `demo/` o Playwright global).
 - `logica.js`: el cálculo (cierre, corregido, plan), sin DOM; lo usan la página y la prueba de paridad.
 - `data.json`: los datos publicables. `data.js` es el mismo contenido como módulo: la CSP (`connect-src 'none'`) no deja leer `data.json` con `fetch`.
@@ -29,7 +30,7 @@ Mismo comportamiento que el aviso de cookies de `brainstreaming.tech` (`assets/b
 - `page_view` en cada cambio de vista, con `page_path` `/demo/entra`, `/demo/supera` y `/demo/queda`.
 - `cta_click` con `destino` = `boton` | `hablar` en los dos enlaces a `/cierre/` (las UTM no cambian).
 - La CSP permite Google solo para `gtag.js`, los envíos de GA4 y sus imágenes; sigue `meta referrer` `no-referrer`.
-- La política de cookies de brainstreaming.tech tiene que mencionar `app.brainstreaming.tech` (va en la ronda de la web, no aquí).
+- La política de cookies de la demo es propia: `cookies/index.html` (`/demo/cookies/`), sin scripts, `noindex`, con la misma CSP. El aviso enlaza a ella en la misma pestaña. Sus únicos enlaces externos son el aviso legal y la privacidad de brainstreaming.tech (el comprobador los admite solo ahí).
 
 ## Comprobaciones (antes de publicar)
 

@@ -7,7 +7,7 @@ const ID = 'G-L2X4PXFGM8';
 const CLAVE = 'bst_consent';
 const CADUCA = 31536000000;                       // 1 año
 const URL_GTAG = 'https://www.googletagmanager.com/gtag/js?id=';
-const URL_COOKIES = 'https://brainstreaming.tech/cookies/';
+const URL_COOKIES = '/demo/cookies/';             // política propia de la demo (misma pestaña)
 
 let activo = false;                               // hay consentimiento y gtag.js está cargado o cargándose
 let cargado = false;
@@ -86,8 +86,6 @@ function mostrar() {
   caja.setAttribute('aria-live', 'polite');
   const enlace = nodo('a', null, 'Cookies');
   enlace.href = URL_COOKIES;
-  enlace.target = '_blank';
-  enlace.rel = 'noopener noreferrer';
   const texto = nodo('p', 'ck-p');
   texto.append('Uso Google Analytics para saber qué páginas funcionan. No se activa hasta que aceptes y puedes cambiarlo cuando quieras. Más información en ', enlace, '.');
   const botones = nodo('div', 'ck-botones');

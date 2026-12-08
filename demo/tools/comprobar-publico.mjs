@@ -7,6 +7,7 @@
 //     falta la CSP o el noindex; aparece un dominio externo que no sea el permitido; falla la vista previa (og).
 //  5. data.js no es exactamente data.json.
 //  6. La rama toca algún archivo fuera de demo/.
+//     (cookies/index.html, la política propia de la demo, entra en todas las barridas; solo ahí se admiten los dos enlaces al aviso legal y a la privacidad)
 //  7. La demo pesa 300 KB o más sin contar las fuentes y og.png; og.png no es de 1200×630 o pesa 300 KB o más.
 //   node demo/tools/comprobar-publico.mjs [<ruta-al-archivo-de-origen.json>]
 import fs from 'node:fs';
@@ -109,13 +110,16 @@ for (const p of texto) {
   for (const v of VETADOS) if (v.test(t)) { mal(`${rel(p)} contiene un nombre vetado (${v})`); nombres++; }
   for (const m of t.matchAll(SUFIJO)) {
     const nombre = (m[1] + m[2]).trim();
+    if (p === path.join(DEMO, 'cookies', 'index.html') && /^Google Ireland Ltd\.?$/.test(nombre)) continue;   // responsable del tratamiento de GA4, citado en la política de cookies
     if (![...admitidos].some((a) => a.replace(/\s+/g, ' ').includes(nombre.replace(/\s+/g, ' ')) || nombre.includes(a))) { mal(`${rel(p)}: posible empresa real «${nombre}»`); nombres++; }
   }
 }
 if (!nombres) ok('ninguna empresa con forma jurídica fuera de las ficticias, ni nombres vetados');
 
 // 4. red, cookies, almacenamiento, CSP y noindex
-const html = leer(path.join(DEMO, 'index.html'));
+const PAG = path.join(DEMO, 'index.html');
+const COOK = path.join(DEMO, 'cookies', 'index.html');
+const html = leer(PAG);
 html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`) ? ok('CSP exacta del brief en index.html') : mal('falta la CSP del brief en index.html');
 /<meta name="robots" content="noindex">/.test(html) ? ok('noindex') : mal('falta <meta name="robots" content="noindex">');
 /<html lang="es">/.test(html) ? ok('lang="es"') : mal('falta lang="es"');
@@ -129,10 +133,12 @@ for (const [nombre, u] of [['botón «Elige un evento»', URL_BOTON], ['enlace �
   n === 1 ? ok(`URL externa exacta del ${nombre}: 1 vez`) : mal(`el href del ${nombre} aparece ${n} veces (debe ser 1)`);
 }
 // Excepciones, exactas: analitica.js es el único archivo que toca localStorage, cookies (para borrar las de GA al rechazar) y las dos
-// URL externas permitidas (gtag.js, que solo se carga tras «Aceptar», y la política de cookies de la web). index.html lleva la CSP, la
+// URL externas permitidas (gtag.js, que solo se carga tras «Aceptar», y la política de cookies de la demo, ruta relativa). index.html lleva la CSP, la
 // vista previa (og/twitter, solo con URL de app.brainstreaming.tech/demo/) y las dos URL de /cierre/.
 const URL_GTAG = 'https://www.googletagmanager.com/gtag/js?id=';
-const URL_COOKIES = 'https://brainstreaming.tech/cookies/';
+const URL_COOKIES = '/demo/cookies/';                       // política propia de la demo (misma pestaña, ruta relativa)
+const URL_AVISO = 'https://brainstreaming.tech/aviso-legal/';   // solo en cookies/index.html
+const URL_PRIV = 'https://brainstreaming.tech/privacidad/';     // solo en cookies/index.html
 const OG = [
   ['og:type', 'website'], ['og:url', 'https://app.brainstreaming.tech/demo/'], ['og:title', 'Margen Directo · un festival de ejemplo, revisado'],
   ['og:description', 'Antes de cerrar el presupuesto, ves qué partidas superan nuestros precios de referencia. Ejemplo con datos ficticios.'],
@@ -143,19 +149,20 @@ for (const [k, v] of OG) html.includes(`<meta property="${k}" content="${v}">`) 
 html.includes('<meta name="twitter:card" content="summary_large_image">') ? ok('twitter:card summary_large_image') : mal('falta twitter:card summary_large_image');
 /<meta name="referrer" content="no-referrer">/.test(html) ? ok('referrer no-referrer') : mal('falta <meta name="referrer" content="no-referrer">');
 const META_OG = /<meta (?:property="og:[^"]+"|name="twitter:[^"]+") content="[^"]*">\n?/g;
-const sinMetaOg = html.replace(META_OG, '').split(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`).join('');
+const META_CSP = `<meta http-equiv="Content-Security-Policy" content="${CSP}">`;
+const sinMetaOg = html.replace(META_OG, '').split(META_CSP).join('');
 // ningún otro dominio externo (href, src o texto) fuera de lo permitido, en ningún archivo público
 const HOST = /https?:\/\/([a-z0-9.*-]+)/gi;
 const ANALITICA = path.join(DEMO, 'analitica.js');
 {
-  const permitidos = new Map([[ANALITICA, [URL_GTAG, URL_COOKIES]]]);
+  const permitidos = new Map([[ANALITICA, [URL_GTAG]], [COOK, [URL_AVISO, URL_PRIV]]]);
   let ext = 0;
   for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
-    let t = p.endsWith('index.html') ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : leer(p);
+    let t = p === PAG ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
     for (const u of permitidos.get(p) || []) t = t.split(u).join('');
     for (const m of t.matchAll(HOST)) { mal(`${rel(p)}: dominio externo no permitido (${m[1]})`); ext++; }
   }
-  if (!ext) ok('ningún dominio externo salvo /cierre/, la política de cookies y gtag.js (este solo tras el consentimiento)');
+  if (!ext) ok('ningún dominio externo salvo /cierre/, gtag.js (solo tras el consentimiento) y, solo en cookies/, el aviso legal y la privacidad');
 }
 // analitica.js: Consent Mode v2 en «denied», gtag.js solo dentro de activar() y activar() solo con consentimiento
 {
@@ -168,13 +175,29 @@ const ANALITICA = path.join(DEMO, 'analitica.js');
   const buenas = /if \(c && c\.a\) activar\(\)/.test(a) && /if \(acepta\) activar\(\)/.test(a);
   llamadas === 2 && buenas ? ok('activar() solo se llama con consentimiento guardado o tras «Aceptar»') : mal(`analitica.js: activar() se llama ${llamadas} veces o fuera de un consentimiento`);
   /\['Aceptar', true\], \['Rechazar', false\]/.test(a) && /nodo\('button', 'btn btn-sec ck-btn', etiqueta\)/.test(a) ? ok('«Aceptar» y «Rechazar» salen del mismo código y estilo') : mal('analitica.js: «Aceptar» y «Rechazar» deben tener el mismo estilo');
-  a.includes(URL_COOKIES) ? ok('enlace a la política de cookies de la web') : mal('analitica.js: falta el enlace a ' + URL_COOKIES);
+  a.includes(`const URL_COOKIES = '${URL_COOKIES}';`) && /enlace\.href = URL_COOKIES;/.test(a) ? ok('el aviso enlaza a la política propia de la demo (' + URL_COOKIES + ')') : mal('analitica.js: el aviso debe enlazar a ' + URL_COOKIES);
+  /enlace\.(target|rel)\b/.test(a) ? mal('analitica.js: el enlace a las cookies debe abrirse en la misma pestaña (sin target ni rel)') : ok('el enlace a las cookies se abre en la misma pestaña');
+  // página de cookies: mismo head que la demo, sin scripts ni Google, y sus dos únicos enlaces externos exactos
+  if (!fs.existsSync(COOK)) mal('falta demo/cookies/index.html');
+  else {
+    const c = leer(COOK);
+    c.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`) ? ok('cookies/: CSP exacta') : mal('cookies/index.html: falta la CSP exacta');
+    /<meta name="robots" content="noindex">/.test(c) && /<meta name="referrer" content="no-referrer">/.test(c) && /<html lang="es">/.test(c) ? ok('cookies/: noindex, referrer no-referrer y lang="es"') : mal('cookies/index.html: faltan noindex, referrer no-referrer o lang="es"');
+    /<script/i.test(c) || /googletagmanager|google-analytics|gtag/i.test(c.split(META_CSP).join('')) ? mal('cookies/index.html no puede llevar scripts ni nada de Google Analytics fuera del texto') : ok('cookies/: sin scripts ni carga de Google');
+    for (const [n, u] of [['aviso legal', URL_AVISO], ['privacidad', URL_PRIV]]) {
+      const k = c.split(`<a href="${u}">`).length - 1;
+      k === 1 ? ok(`cookies/: enlace exacto al ${n}`) : mal(`cookies/index.html: el enlace al ${n} aparece ${k} veces como <a href="${u}"> (debe ser 1)`);
+    }
+    c.includes('<a href="/demo/">Volver a la demo</a>') ? ok('cookies/: «Volver a la demo» → /demo/') : mal('cookies/index.html: falta <a href="/demo/">Volver a la demo</a>');
+    html.includes('id="ck-abrir"') && /ck-abrir/.test(a) ? ok('«Preferencias de cookies» (pie de la demo) reabre el aviso, que enlaza a cookies/') : mal('falta el botón «Preferencias de cookies»');
+  }
   /<script[^>]*googletagmanager/i.test(html) ? mal('index.html carga gtag.js sin consentimiento') : ok('index.html no carga nada de Google');
 }
 let red = 0;
 for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
-  let t = p.endsWith('index.html') ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : leer(p);
-  if (p === ANALITICA) t = t.split(URL_GTAG).join('').split(URL_COOKIES).join('');
+  let t = p === PAG ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
+  if (p === ANALITICA) t = t.split(URL_GTAG).join('');
+  if (p === COOK) t = t.split(URL_AVISO).join('').split(URL_PRIV).join('');
   for (const r of prohibido) {
     if (p === ANALITICA && /localStorage|document\\\.cookie/.test(r.source)) continue;
     if (r.test(t)) { mal(`${rel(p)}: patrón no permitido ${r}`); red++; }
