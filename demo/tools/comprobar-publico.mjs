@@ -3,10 +3,11 @@
 //  2. Aparece en algún archivo público un valor del archivo de origen que no esté en data.json ni salga de calcularlo
 //     (necesita la ruta al archivo de origen, que vive FUERA del repositorio).
 //  3. Aparece un nombre de empresa que no sea uno de los ficticios del caso, o un nombre vetado.
-//  4. Hay llamadas de red, cookies, almacenamiento local o analítica; falta la CSP o el noindex.
+//  4. Hay llamadas de red, cookies, almacenamiento local o analítica fuera de analitica.js (GA4 solo tras el consentimiento);
+//     falta la CSP o el noindex; aparece un dominio externo que no sea el permitido; falla la vista previa (og).
 //  5. data.js no es exactamente data.json.
 //  6. La rama toca algún archivo fuera de demo/.
-//  7. La demo pesa 300 KB o más sin contar las fuentes.
+//  7. La demo pesa 300 KB o más sin contar las fuentes y og.png; og.png no es de 1200×630 o pesa 300 KB o más.
 //   node demo/tools/comprobar-publico.mjs [<ruta-al-archivo-de-origen.json>]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +22,8 @@ let fallos = 0;
 const ok = (m) => console.log('OK    ' + m);
 const mal = (m) => { console.log('FALLA ' + m); fallos++; };
 
-const CSP = "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'";
+// CSP: Google solo en script-src (gtag.js), connect-src e img-src (envío de eventos), y solo se usa tras el consentimiento (analitica.js).
+const CSP = "default-src 'none'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://www.googletagmanager.com; font-src 'self'; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'none'; form-action 'none'";
 const FICTICIOS = /^(Varios|.*\b(Ejemplo|Demo|demo)\b.*)$/;           // proveedores y terceros admitidos en data.json
 // Nombres o cifras que no pueden aparecer nunca. La referencia retirada de A04 se monta por partes para no estar aquí literal.
 const VETADOS = [/champions\s*burger/i, new RegExp('(^|[^\\d.,])' + '20' + '7' + '(?![\\d])')];
@@ -126,12 +128,59 @@ for (const [nombre, u] of [['botón «Elige un evento»', URL_BOTON], ['enlace �
   const n = html.split(u).length - 1;
   n === 1 ? ok(`URL externa exacta del ${nombre}: 1 vez`) : mal(`el href del ${nombre} aparece ${n} veces (debe ser 1)`);
 }
+// Excepciones, exactas: analitica.js es el único archivo que toca localStorage, cookies (para borrar las de GA al rechazar) y las dos
+// URL externas permitidas (gtag.js, que solo se carga tras «Aceptar», y la política de cookies de la web). index.html lleva la CSP, la
+// vista previa (og/twitter, solo con URL de app.brainstreaming.tech/demo/) y las dos URL de /cierre/.
+const URL_GTAG = 'https://www.googletagmanager.com/gtag/js?id=';
+const URL_COOKIES = 'https://brainstreaming.tech/cookies/';
+const OG = [
+  ['og:type', 'website'], ['og:url', 'https://app.brainstreaming.tech/demo/'], ['og:title', 'Margen Directo · un festival de ejemplo, revisado'],
+  ['og:description', 'Antes de cerrar el presupuesto, ves qué partidas superan nuestros precios de referencia. Ejemplo con datos ficticios.'],
+  ['og:image', 'https://app.brainstreaming.tech/demo/og.png'],
+];
+for (const [k, v] of OG) html.includes(`<meta property="${k}" content="${v}">`) ? ok(`${k} exacto`) : mal(`falta <meta property="${k}" content="${v}">`);
+/<meta property="og:image:alt" content="[^"]{20,}">/.test(html) ? ok('og:image:alt') : mal('falta og:image:alt');
+html.includes('<meta name="twitter:card" content="summary_large_image">') ? ok('twitter:card summary_large_image') : mal('falta twitter:card summary_large_image');
+/<meta name="referrer" content="no-referrer">/.test(html) ? ok('referrer no-referrer') : mal('falta <meta name="referrer" content="no-referrer">');
+const META_OG = /<meta (?:property="og:[^"]+"|name="twitter:[^"]+") content="[^"]*">\n?/g;
+const sinMetaOg = html.replace(META_OG, '').split(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`).join('');
+// ningún otro dominio externo (href, src o texto) fuera de lo permitido, en ningún archivo público
+const HOST = /https?:\/\/([a-z0-9.*-]+)/gi;
+const ANALITICA = path.join(DEMO, 'analitica.js');
+{
+  const permitidos = new Map([[ANALITICA, [URL_GTAG, URL_COOKIES]]]);
+  let ext = 0;
+  for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
+    let t = p.endsWith('index.html') ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : leer(p);
+    for (const u of permitidos.get(p) || []) t = t.split(u).join('');
+    for (const m of t.matchAll(HOST)) { mal(`${rel(p)}: dominio externo no permitido (${m[1]})`); ext++; }
+  }
+  if (!ext) ok('ningún dominio externo salvo /cierre/, la política de cookies y gtag.js (este solo tras el consentimiento)');
+}
+// analitica.js: Consent Mode v2 en «denied», gtag.js solo dentro de activar() y activar() solo con consentimiento
+{
+  const a = leer(ANALITICA);
+  /gtag\('consent', 'default', \{ ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' \}\)/.test(a) ? ok('Consent Mode v2: los cuatro permisos en «denied» por defecto') : mal('analitica.js: falta el consent default con los cuatro permisos en denied');
+  const i = a.indexOf('function activar()'), j = a.indexOf('function desactivar()');
+  const carga = [...a.matchAll(/document\.head\.appendChild\(/g)].map((m) => m.index);
+  carga.length === 1 && carga[0] > i && carga[0] < j ? ok('gtag.js se inserta solo dentro de activar()') : mal('analitica.js: gtag.js debe insertarse solo dentro de activar()');
+  const llamadas = [...a.matchAll(/\bactivar\(\)/g)].length - 1;       // menos la definición
+  const buenas = /if \(c && c\.a\) activar\(\)/.test(a) && /if \(acepta\) activar\(\)/.test(a);
+  llamadas === 2 && buenas ? ok('activar() solo se llama con consentimiento guardado o tras «Aceptar»') : mal(`analitica.js: activar() se llama ${llamadas} veces o fuera de un consentimiento`);
+  /\['Aceptar', true\], \['Rechazar', false\]/.test(a) && /nodo\('button', 'btn btn-sec ck-btn', etiqueta\)/.test(a) ? ok('«Aceptar» y «Rechazar» salen del mismo código y estilo') : mal('analitica.js: «Aceptar» y «Rechazar» deben tener el mismo estilo');
+  a.includes(URL_COOKIES) ? ok('enlace a la política de cookies de la web') : mal('analitica.js: falta el enlace a ' + URL_COOKIES);
+  /<script[^>]*googletagmanager/i.test(html) ? mal('index.html carga gtag.js sin consentimiento') : ok('index.html no carga nada de Google');
+}
 let red = 0;
 for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
-  const t = p.endsWith('index.html') ? leer(p).split(URL_CIERRE).join('').split(URL_BOTON).join('') : leer(p);
-  for (const r of prohibido) if (r.test(t)) { mal(`${rel(p)}: patrón no permitido ${r}`); red++; }
+  let t = p.endsWith('index.html') ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : leer(p);
+  if (p === ANALITICA) t = t.split(URL_GTAG).join('').split(URL_COOKIES).join('');
+  for (const r of prohibido) {
+    if (p === ANALITICA && /localStorage|document\\\.cookie/.test(r.source)) continue;
+    if (r.test(t)) { mal(`${rel(p)}: patrón no permitido ${r}`); red++; }
+  }
 }
-if (!red) ok('sin red, cookies, almacenamiento, estilos o scripts en línea ni manejadores en atributos');
+if (!red) ok('sin red, cookies, almacenamiento, estilos o scripts en línea ni manejadores en atributos (salvo analitica.js, con consentimiento)');
 
 // Ningún correo en el repositorio público: falla con cualquier enlace de correo o con el prefijo del correo del administrador
 // en cualquier archivo de texto de demo/ (también en tools/). Las cadenas se montan por partes para que este archivo no las contenga.
@@ -165,8 +214,16 @@ try {
 } catch (e) { mal('no se pudo comparar con origin/main: ' + e.message); }
 
 // 7. peso
-const peso = todos.filter((p) => !p.includes(`${path.sep}fonts${path.sep}`) && !p.includes(`${path.sep}tools${path.sep}`)).reduce((s, p) => s + fs.statSync(p).size, 0);
-peso < 300 * 1024 ? ok(`peso de la página sin fuentes: ${(peso / 1024).toFixed(1)} KB (< 300 KB)`) : mal(`la página pesa ${(peso / 1024).toFixed(1)} KB sin fuentes`);
+const OGPNG = path.join(DEMO, 'og.png');
+const peso = todos.filter((p) => !p.includes(`${path.sep}fonts${path.sep}`) && !p.includes(`${path.sep}tools${path.sep}`) && p !== OGPNG).reduce((s, p) => s + fs.statSync(p).size, 0);
+peso < 300 * 1024 ? ok(`peso de la página sin fuentes ni og.png: ${(peso / 1024).toFixed(1)} KB (< 300 KB)`) : mal(`la página pesa ${(peso / 1024).toFixed(1)} KB sin fuentes`);
+if (!fs.existsSync(OGPNG)) mal('falta demo/og.png');
+else {
+  const b = fs.readFileSync(OGPNG);
+  const png = b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+  const [w, h2] = [b.readUInt32BE(16), b.readUInt32BE(20)];
+  png && w === 1200 && h2 === 630 && b.length < 300 * 1024 ? ok(`og.png: PNG ${w}×${h2}, ${(b.length / 1024).toFixed(1)} KB (< 300 KB)`) : mal(`og.png no es un PNG de 1200×630 de menos de 300 KB (${w}×${h2}, ${(b.length / 1024).toFixed(1)} KB)`);
+}
 
 console.log(fallos ? `\nCOMPROBACIÓN: ${fallos} FALLO(S)` : '\nCOMPROBACIÓN: OK');
 process.exit(fallos ? 1 : 0);

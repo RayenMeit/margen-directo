@@ -3,9 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://www.googletagmanager.com; font-src 'self'; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://app.brainstreaming.tech/demo/">
+<meta property="og:title" content="Margen Directo · un festival de ejemplo, revisado">
+<meta property="og:description" content="Antes de cerrar el presupuesto, ves qué partidas superan nuestros precios de referencia. Ejemplo con datos ficticios.">
+<meta property="og:image" content="https://app.brainstreaming.tech/demo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vista «Lo que supera la referencia» de un festival de ejemplo: dos avisos confirmados, +2.268 € y +588 €. Datos ficticios.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Ejemplo con datos ficticios de Margen Directo: lo que te quedó del último evento y lo que te va a quedar del siguiente.">
 <title>Lo que entró · Festival Ría Norte 2026 (ejemplo) · Margen Directo</title>
 <link rel="icon" href="data:,">
@@ -47,14 +56,15 @@
   <h2 id="t-cierre">Elige un evento, ya hecho o el próximo, y te lo devuelvo revisado en 72 horas, sin coste.</h2>
   <p>Acuerdo de confidencialidad antes. Las 72 horas cuentan desde que llega la documentación completa. Las previsiones son estimaciones, no garantías.</p>
   <div class="cierre-acciones">
-    <a class="btn-cierre" href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=boton#empezar">Elige un evento</a>
-    <a class="enlace-cierre" href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=hablar">Prefiero hablarlo antes</a>
+    <a class="btn-cierre" href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=boton#empezar" data-destino="boton">Elige un evento</a>
+    <a class="enlace-cierre" href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=hablar" data-destino="hablar">Prefiero hablarlo antes</a>
   </div>
 </aside>
 <p class="vivo" id="anuncio" role="status" aria-live="polite"></p>
 <footer class="pie">
   <p class="ficticio">Ejemplo con datos ficticios</p>
   <p>No es contabilidad ni sustituye a la gestoría; solo lo confirmado cuenta.</p>
+  <p><button type="button" class="ck-abrir" id="ck-abrir">Preferencias de cookies</button></p>
 </footer>
 </body>
 </html>
