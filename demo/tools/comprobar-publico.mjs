@@ -137,6 +137,8 @@ for (const [nombre, u] of [['botón «Elige un evento»', URL_BOTON], ['enlace �
 // vista previa (og/twitter, solo con URL de app.brainstreaming.tech/demo/) y las dos URL de /cierre/.
 const URL_GTAG = 'https://www.googletagmanager.com/gtag/js?id=';
 const URL_COOKIES = '/demo/cookies/';                       // política propia de la demo (misma pestaña, ruta relativa)
+const SVG_NS = 'http://www.w3.org/2000/svg';                // espacio de nombres XML (no es una conexión), solo en modulos-presentacion.js
+const MODPRES = path.join(DEMO, 'modulos-presentacion.js');
 const URL_AVISO = 'https://brainstreaming.tech/aviso-legal/';   // solo en cookies/index.html
 const URL_PRIV = 'https://brainstreaming.tech/privacidad/';     // solo en cookies/index.html
 const OG = [
@@ -155,7 +157,7 @@ const sinMetaOg = html.replace(META_OG, '').split(META_CSP).join('');
 const HOST = /https?:\/\/([a-z0-9.*-]+)/gi;
 const ANALITICA = path.join(DEMO, 'analitica.js');
 {
-  const permitidos = new Map([[ANALITICA, [URL_GTAG]], [COOK, [URL_AVISO, URL_PRIV]]]);
+  const permitidos = new Map([[ANALITICA, [URL_GTAG]], [COOK, [URL_AVISO, URL_PRIV]], [MODPRES, [SVG_NS]]]);
   let ext = 0;
   for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
     let t = p === PAG ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
@@ -198,6 +200,7 @@ for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) &
   let t = p === PAG ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
   if (p === ANALITICA) t = t.split(URL_GTAG).join('');
   if (p === COOK) t = t.split(URL_AVISO).join('').split(URL_PRIV).join('');
+  if (p === MODPRES) t = t.split(SVG_NS).join('');
   for (const r of prohibido) {
     if (p === ANALITICA && /localStorage|document\\\.cookie/.test(r.source)) continue;
     if (r.test(t)) { mal(`${rel(p)}: patrón no permitido ${r}`); red++; }

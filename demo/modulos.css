@@ -1,0 +1,152 @@
+/* Módulos «Punto de no retorno» y «Cuadrilla por fase» de la demo de Margen Directo.
+   Se carga DESPUÉS de tokens.css y demo.css: usa sus variables --d-* y reutiliza sus clases (.tarjetas, .tarjeta, .plegable,
+   .lista, .fila, .leyenda-linea, .muestra, .aviso-tag, .barra-pista, .barra-g, .regla-larga, .e, .btn, .num, .nota, .meta).
+   Mismas reglas: móvil primero, plano (sin sombras, redondeos ni degradados suaves), texto ≥ 16 px salvo ejes y rótulos de
+   gráfica (12–13 px), objetivos táctiles ≥ 44 px y ningún significado solo por color (cada color lleva forma y texto).
+   Lo ancho (gráfica, cronograma, tablas) se desplaza dentro de .m-scroll: la página nunca se desplaza en horizontal. */
+
+/* ── Tokens nuevos (prefijo --m-). Valores para el tema oscuro de la demo. ── */
+:root {
+  /* Series de la gráfica: pasos de los dos tonos de marca (morado y verde) validados sobre #1B0A26 para daltonismo y
+     contraste (≥ 3:1). El verde y el morado de marca tal cual (#00E6AC, #662181) no pasan la validación como par. */
+  --m-serie-coste: #B866CF; /* escalera de coste comprometido (morado: el contrapunto) */
+  --m-serie-ingreso: #33B46E; /* ingresos asegurados (verde: la voz) · ≈ --bs-green-2 */
+  /* Fases del cronograma: morado lleno, verde lleno y hueco con borde discontinuo; todas con su nombre en la leyenda */
+  --m-fase-montaje: var(--d-morado);
+  --m-fase-montaje-texto: var(--d-texto);
+  --m-fase-evento: var(--d-acento);
+  --m-fase-evento-texto: var(--d-acento-texto);
+  --m-turno-borde: var(--d-apagado);
+  --m-aviso-marca: var(--d-texto); /* contorno de los turnos con aviso (además del ▲) */
+  --m-noche: rgba(182, 163, 196, .16); /* franja de horario nocturno del cronograma */
+}
+
+.m-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.m-bloque { margin-top: 2rem; }
+.m-bloque > h2:first-child, .m-figura h2 { margin-top: 0; }
+
+/* Etiqueta visible obligatoria de cada módulo */
+.m-etiqueta-legal { margin: .75rem 0 1rem; padding: .6rem .8rem; border: 2px solid var(--d-aviso); font-weight: 600; max-width: 70ch; }
+
+/* ── Control de «hoy» ── */
+.hoy-control { display: grid; gap: .5rem; margin: 1rem 0; padding: .9rem 1rem; background: var(--d-superficie); border-top: 4px solid var(--d-acento); }
+.hoy-txt { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; }
+.hoy-txt b { font-family: var(--d-f-cifra); }
+.hoy-botones { display: flex; flex-wrap: wrap; gap: .5rem; }
+.hoy-rango { width: 100%; min-height: 44px; margin: 0; accent-color: var(--d-acento); }
+.btn[aria-disabled="true"] { opacity: .45; cursor: default; }
+.btn[aria-disabled="true"]:hover { filter: none; }
+
+/* ── Cifras de cabecera ── */
+.m-cifras .num { white-space: normal; font-size: 1.3rem; }
+.m-cifras .tarjeta dd.sub { font-size: .9375rem; line-height: 1.45; margin-top: .35rem; }
+.m-progreso { margin: .1rem 0 .45rem; border: 1px solid var(--d-regla); height: .7rem; }
+.m-progreso .barra-g { background: var(--d-acento); }
+.m-limite { margin: 1rem 0; }
+
+/* ── Contenedor con desplazamiento horizontal propio ── */
+.m-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.m-scroll:focus-visible { outline: 3px solid var(--d-foco); outline-offset: 2px; }
+
+/* ── Gráfica (SVG propio) ── */
+.m-figura { margin: 2rem 0 0; }
+.m-lienzo { position: relative; min-width: 55rem; }
+.m-svg { display: block; width: 100%; height: auto; touch-action: pan-x pan-y; }
+.m-svg:focus-visible { outline: 3px solid var(--d-foco); outline-offset: -3px; }
+.g-rejilla { stroke: var(--d-regla); stroke-opacity: .28; stroke-width: 1; }
+.g-base, .g-marca { stroke: var(--d-regla); stroke-width: 1; }
+.g-eje-txt { fill: var(--d-texto-2); font: 400 .75rem var(--d-f-cifra); }
+.g-nota { fill: var(--d-texto); font: 600 .8125rem var(--d-f-texto); }
+.g-fuerte { fill: var(--d-texto); font-weight: 700; }
+.g-punto-coste { fill: var(--m-serie-coste); }
+.g-punto-ingreso { fill: var(--m-serie-ingreso); }
+.g-halo { paint-order: stroke; stroke: var(--d-fondo); stroke-width: 4px; stroke-linejoin: round; }
+.g-coste { fill: none; stroke: var(--m-serie-coste); stroke-width: 2.5; }
+.g-futuro { stroke-width: 2; stroke-dasharray: 6 5; }
+.g-ingreso { fill: none; stroke: var(--m-serie-ingreso); stroke-width: 2; stroke-linejoin: round; }
+.g-ingreso-pto { fill: var(--m-serie-ingreso); stroke: var(--d-fondo); stroke-width: 1.5; }
+.g-ingreso-hoy { fill: var(--m-serie-ingreso); stroke: var(--d-fondo); stroke-width: 2; }
+.g-coste-pto { fill: var(--m-serie-coste); stroke: var(--d-fondo); stroke-width: 2; }
+.g-hoy { stroke: var(--d-texto); stroke-width: 1.5; }
+.g-limite { stroke: var(--d-texto); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.g-limite-rombo { fill: var(--d-acento); stroke: var(--d-fondo); stroke-width: 1; }
+.g-cruz { stroke: var(--d-apagado); stroke-width: 1; }
+.m-tooltip { position: absolute; z-index: 2; max-width: 19rem; padding: .5rem .75rem; pointer-events: none; background: var(--d-pie); border: 1px solid var(--d-regla); font-size: .875rem; line-height: 1.4; }
+.m-tooltip[hidden] { display: none; }
+.m-tooltip p { margin: 0; }
+.m-tooltip-t { font-weight: 600; }
+.m-tooltip .muestra { vertical-align: middle; }
+/* muestras de la leyenda: cada serie con su forma (línea gruesa, línea con punto, rombo) */
+.muestra.m-muestra-coste { height: 0; border-top: 3px solid var(--m-serie-coste); }
+.muestra.m-muestra-ingreso { position: relative; height: 0; border-top: 2px solid var(--m-serie-ingreso); }
+.muestra.m-muestra-ingreso::after { content: ""; position: absolute; left: calc(50% - .25rem); top: calc(-.25rem - 1px); width: .5rem; height: .5rem; border-radius: 50%; background: var(--m-serie-ingreso); }
+.muestra.m-muestra-limite { width: .7rem; height: .7rem; margin: 0 .45rem; background: var(--d-acento); transform: rotate(45deg); }
+.muestra.m-muestra-noche { background: var(--m-noche); border: 1px solid var(--d-regla); }
+
+/* ── Escenarios ── */
+.m-escenarios { display: grid; grid-template-columns: 1fr; gap: .6rem; margin: 1rem 0; }
+.m-escenario dt { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
+.m-escenario .m-resultado { margin: .35rem 0 0; font-size: 1rem; }
+.m-escenario .m-resultado .num { font-size: 1.2rem; }
+.m-escenario .sub { margin-top: .2rem; }
+.m-esc-gana { border-top: 10px solid var(--d-acento); } /* bloque lleno: gana; regla fina: pierde. El texto lo dice igual */
+.m-esc-pierde { border-top: 4px solid var(--d-regla); }
+
+/* ── Tablas ── */
+.m-tabla { width: 100%; min-width: 46rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.m-tabla th, .m-tabla td { padding: .55rem .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--d-regla); overflow-wrap: normal; word-break: normal; font-weight: 400; }
+.m-tabla th:first-child, .m-tabla td:first-child { padding-left: 0; }
+.m-tabla .der { text-align: right; white-space: nowrap; }
+.m-tabla thead .der { white-space: normal; }
+.m-tabla thead th { color: var(--d-texto-2); font-weight: 600; border-bottom-width: 2px; vertical-align: bottom; }
+.m-tabla tbody th { font-weight: 600; }
+.m-tabla tfoot th, .m-tabla tfoot td { font-weight: 600; border-bottom: 0; border-top: 2px solid var(--d-acento); }
+.m-tabla-media { min-width: 34rem; }
+.m-tabla-corta { min-width: 0; max-width: 30rem; }
+
+/* ── Recargos ── */
+.m-recargos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1.5rem; margin: 1rem 0; padding: .9rem 1rem; border: 0; background: var(--d-superficie); border-top: 4px solid var(--d-acento); }
+.m-recargos legend { float: left; width: 100%; padding: 0; margin-bottom: .2rem; font-weight: 600; }
+.m-recargos .nota { flex: 1 1 100%; margin: 0; }
+.m-campo { display: grid; gap: .25rem; }
+.m-campo input { width: 7rem; min-height: 44px; padding: .25rem .6rem; background: var(--d-fondo); color: var(--d-texto); border: 2px solid var(--d-borde); border-radius: var(--d-radio); font: 700 1rem/1.2 var(--d-f-cifra); }
+
+/* ── Cronograma por persona (CSS; las posiciones van por CSSOM) ── */
+.gantt { min-width: 54rem; } /* 4 días a ≥ 7,4 px por hora: rotuloTurno() de modulos-presentacion.js cuenta con ese mínimo */
+.gantt-fila { display: grid; grid-template-columns: 8.75rem minmax(0, 1fr); min-height: 3.4rem; border-bottom: 1px solid var(--d-regla); }
+.gantt-nombre { position: sticky; left: 0; z-index: 3; display: flex; flex-direction: column; justify-content: center; padding: .3rem .5rem .3rem 0; background: var(--d-fondo); border-right: 1px solid var(--d-regla); line-height: 1.25; }
+.gantt-puesto { color: var(--d-texto-2); font-size: .8125rem; }
+.gantt-nombre .aviso-tag { align-self: flex-start; margin-top: .2rem; font-size: .75rem; line-height: 1.5; }
+.gantt-cab { min-height: 0; border-bottom-width: 2px; }
+.gantt-cab .gantt-nombre { color: var(--d-texto-2); font-weight: 600; justify-content: flex-end; }
+.gantt-dias { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.gantt-dia { padding-top: .25rem; border-left: 1px solid var(--d-regla); font-size: .875rem; }
+.gantt-dia b { display: block; padding-left: .35rem; font-weight: 600; }
+.gantt-horas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); color: var(--d-apagado); font: 400 .75rem/1.6 var(--d-f-cifra); }
+.gantt-horas span { padding-left: .2rem; border-left: 1px solid var(--d-regla); }
+.gantt-horas span:first-child { border-left: 0; }
+/* fondo de cada pista: franjas de noche (22:00–06:00) y línea de cambio de día; cortes duros, no degradados suaves */
+.gantt-pista { position: relative; margin: 0; padding: 0; list-style: none;
+  background-image: linear-gradient(90deg, var(--d-regla) 0 1px, transparent 1px),
+    linear-gradient(90deg, var(--m-noche) 0 25%, transparent 25% 91.6667%, var(--m-noche) 91.6667% 100%);
+  background-size: calc(100% / var(--dias, 4)) 100%; background-repeat: repeat-x; }
+.turno { position: absolute; top: calc(50% - .9rem); height: 1.8rem; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
+  border: 1px solid var(--m-turno-borde); font: 700 .75rem/1 var(--d-f-cifra); }
+.fase-montaje { background: var(--m-fase-montaje); color: var(--m-fase-montaje-texto); }
+.fase-evento { background: var(--m-fase-evento); color: var(--m-fase-evento-texto); }
+.fase-desmontaje { background: var(--d-fondo); color: var(--d-texto); border: 2px dashed var(--d-texto); }
+.turno.con-aviso { z-index: 1; outline: 3px solid var(--m-aviso-marca); outline-offset: 1px; }
+.muestra.turno-muestra { position: static; border: 1px solid var(--m-turno-borde); }
+.muestra.turno-muestra.fase-desmontaje { border: 2px dashed var(--d-texto); }
+.muestra.turno-muestra.con-aviso { outline: 3px solid var(--m-aviso-marca); outline-offset: 1px; margin: 0 .25rem; }
+
+/* ── Avisos ── */
+.m-avisos .fila-t { margin: 0; }
+.m-avisos .fila-d { font-size: .9375rem; }
+
+@media (min-width: 40rem) {
+  .gantt-fila { grid-template-columns: 11.5rem minmax(0, 1fr); }
+  .m-escenarios { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hoy-control { grid-template-columns: 1fr auto; align-items: center; }
+  .hoy-rango { grid-column: 1 / -1; }
+}
