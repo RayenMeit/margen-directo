@@ -405,9 +405,9 @@ prueba('resumen: las fases, las líneas y las personas suman el total', () => {
   assert.equal(r.ordinarias_min + r.exceso_min, r.efectivas_min);
 });
 prueba('resumen: cada persona lleva su número de turnos y el detalle de cada uno, en orden', () => {
-  const luis = r.por_persona.find((p) => p.persona === 'Luis M.');
-  assert.equal(luis.turnos, 4); assert.deepEqual(luis.detalle.map((t) => t.id), ['T01', 'T02', 'T03', 'T04']);
-  assert.equal(luis.efectivas_min, 2340); assert.equal(luis.por_fase.montaje.efectivas_min, 1320);
+  const sonido = r.por_persona.find((p) => p.persona === 'Técnico de sonido 1');
+  assert.equal(sonido.turnos, 4); assert.deepEqual(sonido.detalle.map((t) => t.id), ['T01', 'T02', 'T03', 'T04']);
+  assert.equal(sonido.efectivas_min, 2340); assert.equal(sonido.por_fase.montaje.efectivas_min, 1320);
   assert.equal(r.por_fase.evento.personas, 13);
 });
 prueba('resumen: sin presupuesto no hay desviación', () => {
@@ -418,18 +418,62 @@ prueba('resumen: los datos disparan todos los tipos de aviso', () => {
   for (const t of M.TIPOS_AVISO) assert.ok(r.avisos_por_tipo[t] > 0, `falta un aviso de tipo ${t}`);
   assert.deepEqual(r.avisos_por_tipo, { jornada: 14, descanso: 3, pausa: 1, nocturnas: 14, festivo: 16, semana: 2, preaviso: 2, sin_empresa: 2 });
 });
-prueba('caso Luis M.: 14 h el viernes y entra el sábado con 8 h de descanso', () => {
-  const d = r.avisos.find((a) => a.tipo === 'descanso' && a.persona === 'Luis M.');
+prueba('caso Técnico de sonido 1: 14 h el viernes y entra el sábado con 8 h de descanso', () => {
+  const d = r.avisos.find((a) => a.tipo === 'descanso' && a.persona === 'Técnico de sonido 1');
   assert.equal(d.datos.efectivas_anterior_min, 840); assert.equal(d.datos.descanso_min, 480); assert.deepEqual(d.turnos, ['T02', 'T03']);
 });
-prueba('casos límite en los datos: Xoán L. y Sara G. descansan 12 h justas (sin aviso) e Inés A. hace 9 h justas (sin aviso)', () => {
-  assert.equal(r.avisos.filter((a) => a.tipo === 'descanso' && ['Xoán L.', 'Sara G.'].includes(a.persona)).length, 0);
-  assert.equal(r.avisos.filter((a) => a.tipo === 'jornada' && a.persona === 'Inés A.').length, 0);
+prueba('casos límite en los datos: Electricista de guardia 1 y Coordinador de accesos 1 descansan 12 h justas (sin aviso) e Auxiliar de sala 3 hace 9 h justas (sin aviso)', () => {
+  assert.equal(r.avisos.filter((a) => a.tipo === 'descanso' && ['Electricista de guardia 1', 'Coordinador de accesos 1'].includes(a.persona)).length, 0);
+  assert.equal(r.avisos.filter((a) => a.tipo === 'jornada' && a.persona === 'Auxiliar de sala 3').length, 0);
 });
 prueba('con recargos del 75 % (exceso) y 25 % (nocturnidad) el coste sube y la base no cambia', () => {
   const s = M.resumenCuadrilla(mod.cuadrilla.turnos, { ...M.REGLAS, recargo_exceso_pct: 75, recargo_nocturno_pct: 25 }, presupuesto);
   assert.equal(s.coste_base, r.coste_base); assert.ok(s.recargos > 0); assert.equal(s.coste, s.coste_base + s.recargos);
   assert.equal(r.recargos, 0);
+});
+
+grupo('Módulo 2 · estado de cada aviso (por revisar · revisado con mi gestoría · no aplica por convenio)');
+const LIMITE = ['descanso', 'pausa', 'semana', 'preaviso', 'sin_empresa', 'jornada'];
+const APARTE = ['nocturnas', 'festivo'];
+const aDescanso = r.avisos.find((a) => a.tipo === 'descanso' && a.persona === 'Técnico de sonido 1');
+prueba('estado: sin marcar, todo está «por revisar» y cuenta (24 de límite y 30 aparte); las claves son únicas', () => {
+  assert.equal(new Set(r.avisos.map(M.claveAviso)).size, r.avisos.length);
+  assert.ok(r.avisos.every((a) => M.estadoAviso({}, a) === 'por_revisar'));
+  const l = M.contarAvisos(r.avisos, {}, LIMITE); const a = M.contarAvisos(r.avisos, {}, APARTE);
+  assert.equal(l.n, 24); assert.equal(a.n, 30); assert.equal(M.contarAvisos(r.avisos, {}).n, r.avisos.length);
+  assert.equal(l.no_aplica + l.revisados + a.no_aplica + a.revisados, 0);
+  assert.equal(M.hayAvisosMarcados({}), false);
+});
+prueba('estado: «No aplica por convenio» quita el aviso del número y del coste afectado, y solo ese', () => {
+  const antes = M.contarAvisos(r.avisos, {}, LIMITE);
+  const estados = { [M.claveAviso(aDescanso)]: 'no_aplica' };
+  const despues = M.contarAvisos(r.avisos, estados, LIMITE);
+  assert.equal(despues.n, antes.n - 1); assert.equal(despues.coste, antes.coste - aDescanso.coste); assert.equal(despues.no_aplica, 1);
+  assert.deepEqual(M.contarAvisos(r.avisos, estados, APARTE), M.contarAvisos(r.avisos, {}, APARTE));
+  assert.equal(M.avisosVigentes(r.avisos, estados).length, r.avisos.length - 1);
+  assert.ok(!M.avisosVigentes(r.avisos, estados).includes(aDescanso));
+  assert.equal(M.hayAvisosMarcados(estados), true);
+});
+prueba('estado: «Revisado con mi gestoría» sigue contando (mismo número y coste), marcado', () => {
+  const estados = { [M.claveAviso(aDescanso)]: 'revisado' };
+  const k = M.contarAvisos(r.avisos, estados, LIMITE);
+  assert.equal(k.n, 24); assert.equal(k.coste, M.contarAvisos(r.avisos, {}, LIMITE).coste); assert.equal(k.revisados, 1); assert.equal(k.no_aplica, 0);
+  assert.equal(M.avisosVigentes(r.avisos, estados).length, r.avisos.length);
+});
+prueba('estado: reabrir deja el aviso como al entrar; marcar todos «no aplica» deja 0 avisos y 0 €', () => {
+  const todos = Object.fromEntries(r.avisos.map((a) => [M.claveAviso(a), 'no_aplica']));
+  const k = M.contarAvisos(r.avisos, todos);
+  assert.equal(k.n, 0); assert.equal(k.coste, 0); assert.equal(k.no_aplica, r.avisos.length);
+  const reabierto = { ...todos, [M.claveAviso(aDescanso)]: 'por_revisar' };
+  assert.equal(M.contarAvisos(r.avisos, reabierto).n, 1);
+  assert.deepEqual(M.contarAvisos(r.avisos, {}), M.contarAvisos(r.avisos, { [M.claveAviso(aDescanso)]: 'por_revisar' }));
+});
+prueba('estado: marcar avisos no cambia el coste real de la cuadrilla (9.652,07 €) ni con recargos (10.833 €)', () => {
+  const estados = Object.fromEntries(r.avisos.map((a) => [M.claveAviso(a), 'no_aplica']));
+  assert.equal(M.contarAvisos(r.avisos, estados).n, 0);
+  assert.equal(r.coste, 965207);
+  const s = M.resumenCuadrilla(mod.cuadrilla.turnos, { ...M.REGLAS, recargo_exceso_pct: 75, recargo_nocturno_pct: 25 }, presupuesto);
+  assert.equal(Math.round(s.coste / 100), 10833);
 });
 
 console.log(`\n${ok} pruebas correctas, ${fallos.length} con fallo.`);

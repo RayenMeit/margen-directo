@@ -27,6 +27,7 @@ MP.conectar({ avisos: () => estado.avisos, colchon: () => estado.colchon, anunci
 const lineaPorId = Object.fromEntries(data.lineas_compra.map((l) => [l.id, l]));
 const docPorRef = Object.fromEntries(data.documentos.map((d) => [d.ref, d]));
 const $ = (sel) => document.querySelector(sel);
+const PROYECTO_BASE = $('.proyecto').textContent;   // cabecera de las tres vistas del cierre de 2026
 const al = (cts) => Math.round(cts / 100) * 100;                 // al euro (solo lo que se ve)
 // Espacio de no separación entre cifra y unidad («216 h», «18 jornadas», «2 grupos», «3 días», «2.268 €»): no se parten.
 const nb = (txt) => String(txt).replace(/(\d) (?=(?:h|jornadas?|grupos?|días?|€|ud|viajes?|m²)(?![A-Za-zÀ-ÿ]))/g, '$1\u00A0');
@@ -361,6 +362,7 @@ function pintar(enfocar) {
   main.replaceChildren(h('h1', { id: 'titulo-vista', tabindex: '-1' }, VISTAS[v].titulo));
   VISTAS[v].pintar(main);
   document.title = `${VISTAS[v].titulo} · ${VISTAS[v].proyecto || data.proyecto.nombre} (ejemplo) · Margen Directo`;
+  $('.proyecto').textContent = VISTAS[v].proyecto ? `${VISTAS[v].proyecto} (siguiente edición)` : PROYECTO_BASE;   // vistas 2027: «Festival Ría Norte 2027 (siguiente edición)»
   document.querySelectorAll('.vistas a').forEach((a) => {
     if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });

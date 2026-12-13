@@ -508,3 +508,19 @@ export function resumenCuadrilla(turnos, reglas = REGLAS, presupuesto = null) {
     desviacion_pct: presupuesto ? Math.round(((total.coste - presupuesto) / presupuesto) * 1000) / 10 : null,
   };
 }
+
+// ── Estado de cada aviso de la cuadrilla (lo decide la persona; la demo no guarda nada) ──
+// por_revisar: punto de partida. revisado: «Revisado con mi gestoría»; sigue contando. no_aplica: «No aplica por convenio»;
+// deja de contar en el número de avisos y en el coste afectado. `estados` es { claveAviso: estado }; sin clave, por_revisar.
+export const ESTADOS_AVISO = ['por_revisar', 'revisado', 'no_aplica'];
+export const claveAviso = (a) => `${a.tipo}-${a.turnos.join('-')}`;
+export const estadoAviso = (estados, a) => (estados && estados[claveAviso(a)]) || 'por_revisar';
+export const avisosVigentes = (avisos, estados) => avisos.filter((a) => estadoAviso(estados, a) !== 'no_aplica');
+export const hayAvisosMarcados = (estados) => Object.values(estados || {}).some((e) => e !== 'por_revisar');
+// Recuento de los avisos de unos tipos: los que cuentan (n, coste en céntimos), cuántos están revisados y cuántos no aplican.
+export function contarAvisos(avisos, estados, tipos = TIPOS_AVISO) {
+  const suyos = avisos.filter((a) => tipos.includes(a.tipo));
+  const vigentes = avisosVigentes(suyos, estados);
+  return { n: vigentes.length, coste: vigentes.reduce((t, a) => t + (a.coste || 0), 0),
+    revisados: vigentes.filter((a) => estadoAviso(estados, a) === 'revisado').length, no_aplica: suyos.length - vigentes.length };
+}

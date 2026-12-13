@@ -82,10 +82,10 @@
 .m-tooltip p { margin: 0; }
 .m-tooltip-t { font-weight: 600; }
 .m-tooltip .muestra { vertical-align: middle; }
-/* muestras de la leyenda: cada serie con su forma (línea gruesa, línea con punto, rombo) */
+/* muestras de la leyenda: cada serie con su forma (línea gruesa con círculo en el gráfico; línea fina con cuadrado; rombo) */
 .muestra.m-muestra-coste { height: 0; border-top: 3px solid var(--m-serie-coste); }
 .muestra.m-muestra-ingreso { position: relative; height: 0; border-top: 2px solid var(--m-serie-ingreso); }
-.muestra.m-muestra-ingreso::after { content: ""; position: absolute; left: calc(50% - .25rem); top: calc(-.25rem - 1px); width: .5rem; height: .5rem; border-radius: 50%; background: var(--m-serie-ingreso); }
+.muestra.m-muestra-ingreso::after { content: ""; position: absolute; left: calc(50% - .25rem); top: calc(-.25rem - 1px); width: .5rem; height: .5rem; background: var(--m-serie-ingreso); }
 .muestra.m-muestra-limite { width: .7rem; height: .7rem; margin: 0 .45rem; background: var(--d-texto); transform: rotate(45deg); }
 .muestra.m-muestra-noche { background: var(--m-noche); border: 1px solid var(--d-regla); }
 
@@ -149,6 +149,10 @@
 
 /* ── Avisos ── */
 .m-avisos .fila-t { margin: 0; }
+.m-aviso .fila-t:focus-visible { outline: 3px solid var(--d-foco); outline-offset: 2px; }
+.m-aviso .estado { margin-right: .25rem; }
+.m-aviso .acciones { margin: .5rem 0 .6rem; }
+.m-aviso-no_aplica .fila-t, .m-aviso-no_aplica .fila-d { color: var(--d-texto-2); }
 .m-avisos .fila-d { font-size: .9375rem; }
 
 @media (min-width: 40rem) {
@@ -165,7 +169,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
    Dirección visual, 13/12/2026 · jerarquía de entrada, navegación y cronograma a 360–390 px
    Solo afecta a las dos vistas nuevas (body:has(.m-etiqueta-legal): las dos llevan esa etiqueta) salvo la navegación,
-   que es de las cinco. Sin tocar JS ni HTML: el orden es VISUAL (order); el del DOM no cambia (ver lista para código).
+   que es de las cinco. Las tarjetas de cifras ya vienen en su orden en el DOM; el resto del orden de entrada (aviso, fecha límite, cifras, control) es VISUAL (order).
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── Orden de lectura visual: título → aviso → lo que manda → control → contexto → detalle ── */
@@ -184,27 +188,21 @@ body:has(.m-etiqueta-legal) .contenido .m-figura, body:has(.m-etiqueta-legal) .c
 .m-cifras .tarjeta { padding: .6rem .9rem; }
 .m-cifras .num { font-size: 1.15rem; }
 .m-cifras .tarjeta dt { font-weight: 600; }
-/* Punto de no retorno: pérdida si se cancela hoy (3.ª), después próximo salto (4.ª), entradas (2.ª) y comprometido (1.ª) */
-#pnr-cuerpo .m-cifras .tarjeta:nth-child(3) { order: -4; border-top: 10px solid var(--d-acento); }
-#pnr-cuerpo .m-cifras .tarjeta:nth-child(4) { order: -3; }
-#pnr-cuerpo .m-cifras .tarjeta:nth-child(2) { order: -2; }
-#pnr-cuerpo .m-cifras .tarjeta:nth-child(1) { order: -1; }
-/* Cuadrilla: coste real / presupuestado (3.ª) y avisos (4.ª) delante de personas y horas */
-#cua-cuerpo .m-cifras .tarjeta:nth-child(3) { order: -4; border-top: 10px solid var(--d-acento); }
-#cua-cuerpo .m-cifras .tarjeta:nth-child(4) { order: -3; border-top: 10px solid var(--d-acento); }
-#cua-cuerpo .m-cifras .tarjeta:nth-child(1) { order: -2; }
-#cua-cuerpo .m-cifras .tarjeta:nth-child(2) { order: -1; }
-#pnr-cuerpo .m-cifras .tarjeta:nth-child(3) .num,
-#cua-cuerpo .m-cifras .tarjeta:nth-child(3) .num,
-#cua-cuerpo .m-cifras .tarjeta:nth-child(4) .num { font-size: var(--d-t-cifra-l); line-height: 1.1; color: var(--d-acento); }
+/* El orden de las tarjetas es el del DOM. Punto de no retorno: pérdida si se cancela hoy, próximo salto, entradas, comprometido.
+   Cuadrilla: coste real / presupuestado, avisos, personas, horas. Las dos primeras de cada vista, con peso propio. */
+#pnr-cuerpo .m-cifras .tarjeta:nth-child(1) { border-top: 10px solid var(--d-acento); }
+#cua-cuerpo .m-cifras .tarjeta:nth-child(1), #cua-cuerpo .m-cifras .tarjeta:nth-child(2) { border-top: 10px solid var(--d-acento); }
+#pnr-cuerpo .m-cifras .tarjeta:nth-child(1) .num,
+#cua-cuerpo .m-cifras .tarjeta:nth-child(1) .num,
+#cua-cuerpo .m-cifras .tarjeta:nth-child(2) .num { font-size: var(--d-t-cifra-l); line-height: 1.1; color: var(--d-acento); }
 /* Fecha límite de decisión: es la decisión; bloque lleno arriba, etiqueta en su propia línea */
 .m-limite { margin: .25rem 0 .75rem; padding: .75rem 1rem; border-left: 0; border-top: 10px solid var(--d-acento); font-size: 1.0625rem; line-height: 1.5; }
 .m-limite b { display: block; margin-bottom: .15rem; font-family: var(--d-f-titular); font-size: 1.15rem; }
+.m-limite strong { font-family: var(--d-f-titular); font-size: 1.3rem; font-weight: 700; }
 
 /* A 4 columnas (≥ 64 rem) el coste «real / presupuestado» no cabe en una celda: las dos cifras que mandan ocupan dos columnas cada una */
 @media (min-width: 64rem) {
-  #cua-cuerpo .m-cifras .tarjeta:nth-child(3), #cua-cuerpo .m-cifras .tarjeta:nth-child(4),
-  #cua-cuerpo .m-cifras .tarjeta:nth-child(1), #cua-cuerpo .m-cifras .tarjeta:nth-child(2) { grid-column: span 2; }
+  #cua-cuerpo .m-cifras .tarjeta { grid-column: span 2; }
 }
 
 /* ── Navegación de cinco vistas por debajo de 40 rem: dos columnas, sin cortar ningún enlace ── */

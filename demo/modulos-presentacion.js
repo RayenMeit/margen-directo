@@ -20,15 +20,18 @@ export const VISTAS_MODULOS = {
 let ctx = { avisos: () => L.estadosIniciales(data), colchon: () => data.plan.colchon_pct, anunciar: () => {}, cambio: () => {} };
 export function conectar(c) { ctx = { ...ctx, ...c }; }
 
-const ui = { hoy: mod.edicion.hoy, recargo_exceso: M.REGLAS.recargo_exceso_pct, recargo_nocturno: M.REGLAS.recargo_nocturno_pct };
+const ui = { hoy: mod.edicion.hoy, recargo_exceso: M.REGLAS.recargo_exceso_pct, recargo_nocturno: M.REGLAS.recargo_nocturno_pct,
+  avisos: {}, abiertos: null }; // avisos: estado de cada aviso de la cuadrilla; abiertos: grupos de avisos desplegados (null = los de serie)
 export function reiniciarModulos() {
   ui.hoy = mod.edicion.hoy;
   ui.recargo_exceso = M.REGLAS.recargo_exceso_pct;
   ui.recargo_nocturno = M.REGLAS.recargo_nocturno_pct;
+  ui.avisos = {};
+  ui.abiertos = null;
 }
 
-export function modulosCambiados() {   // para haCambiado() de demo.js: «hoy» o los recargos distintos del ejemplo original
-  return ui.hoy !== mod.edicion.hoy || ui.recargo_exceso !== M.REGLAS.recargo_exceso_pct || ui.recargo_nocturno !== M.REGLAS.recargo_nocturno_pct;
+export function modulosCambiados() {   // para haCambiado() de demo.js: «hoy», los recargos o algún aviso distintos del ejemplo original
+  return ui.hoy !== mod.edicion.hoy || ui.recargo_exceso !== M.REGLAS.recargo_exceso_pct || ui.recargo_nocturno !== M.REGLAS.recargo_nocturno_pct || M.hayAvisosMarcados(ui.avisos);
 }
 
 // ───────────────────────────── utilidades (mismas que demo.js, que no las exporta) ─────────────────────────────
@@ -138,11 +141,6 @@ function cifrasPNR(e) {
     : e.ritmo_necesario == null ? nb(`Faltan ${miles(e.faltan)} y ya no quedan semanas de venta.`)
       : nb(`Faltan ${miles(e.faltan)}: hacen falta ${miles(Math.ceil(e.ritmo_necesario))} por semana y las últimas ${M.SEMANAS_RITMO} semanas van a ${miles(e.ritmo_reciente)}.`);
   return h('dl', { class: 'tarjetas m-cifras' },
-    tarjeta('Comprometido hoy', euros(e.comprometido),
-      nb(`No se recupera aunque canceles. Es el ${pct(e.costes ? (e.comprometido / e.costes) * 100 : 0)} de los ${euros(e.costes)} de costes del plan. Pagado hasta hoy: ${euros(e.pagado)}.`)),
-    h('div', { class: 'tarjeta' }, h('dt', {}, 'Entradas vendidas / de equilibrio'),
-      h('dd', { class: 'num' }, `${miles(e.vendidas)} / ${miles(e.equilibrio)}`),
-      h('dd', { class: 'sub' }, h('span', { class: 'barra-pista m-progreso' }, progreso), ritmo)),
     tarjeta('Pérdida si se cancela hoy', euros(e.perdida_cancelar),
       nb(e.fijos_retenidos > 0
         ? `Comprometido (${euros(e.comprometido)}) menos ${euros(e.fijos_retenidos)} de ingresos fijos que no habría que devolver.`
@@ -150,16 +148,22 @@ function cifrasPNR(e) {
     salto
       ? tarjeta('Próximo salto', eurosSigno(salto.sube),
         nb(`El ${diaFecha(salto.fecha)} (${enDias(M.diasEntre(e.hoy, salto.fecha))}) lo comprometido sube a ${euros(salto.total)}: ${salto.partidas.length > 2 ? `${salto.partidas.slice(0, 2).map((p) => p.descripcion).join(', ')} y ${salto.partidas.length - 2} más` : salto.partidas.map((p) => p.descripcion).join(' y ')}.`))
-      : tarjeta('Próximo salto', 'Ninguno', 'Todo el coste está ya comprometido.'));
+      : tarjeta('Próximo salto', 'Ninguno', 'Todo el coste está ya comprometido.'),
+    h('div', { class: 'tarjeta' }, h('dt', {}, 'Entradas vendidas / de equilibrio'),
+      h('dd', { class: 'num' }, `${miles(e.vendidas)} / ${miles(e.equilibrio)}`),
+      h('dd', { class: 'sub' }, h('span', { class: 'barra-pista m-progreso' }, progreso), ritmo)),
+    tarjeta('Comprometido hoy', euros(e.comprometido),
+      nb(`No se recupera aunque canceles. Es el ${pct(e.costes ? (e.comprometido / e.costes) * 100 : 0)} de los ${euros(e.costes)} de costes del plan. Pagado hasta hoy: ${euros(e.pagado)}.`)));
 }
 
 function limitePNR(e) {
   const lim = e.limite;
+  const fechaLim = lim ? h('strong', {}, diaFecha(lim.fecha)) : null; // la fecha, con tamaño propio
   let txt;
-  if (e.perdida_bajo == null) txt = 'Todavía no hay venta que proyectar: sin escenario bajo no se puede calcular.';
-  else if (!lim) txt = nb(`con la venta de hoy, cancelar no llega a costar más que la pérdida del escenario bajo (${euros(e.perdida_bajo)}) en ninguna fecha.`);
-  else if (lim.pasada) txt = nb(`pasó el ${diaFecha(lim.fecha)}. Desde el ${fechaCorta(lim.salto)} cancelar cuesta más (hoy, ${euros(e.perdida_cancelar)}) que la pérdida prevista en el escenario bajo (${euros(e.perdida_bajo)}).`);
-  else txt = nb(`${diaFecha(lim.fecha)} (${enDias(M.diasEntre(e.hoy, lim.fecha))}). Hasta ese día cancelar cuesta ${euros(lim.perdida_antes)}; desde el ${fechaCorta(lim.salto)} costaría ${euros(lim.perdida_despues)}, más que la pérdida prevista en el escenario bajo (${euros(e.perdida_bajo)}).`);
+  if (e.perdida_bajo == null) txt = ['Todavía no hay venta que proyectar: sin escenario bajo no se puede calcular.'];
+  else if (!lim) txt = [nb(`con la venta de hoy, cancelar no llega a costar más que la pérdida del escenario bajo (${euros(e.perdida_bajo)}) en ninguna fecha.`)];
+  else if (lim.pasada) txt = ['pasó el ', fechaLim, nb(`. Desde el ${fechaCorta(lim.salto)} cancelar cuesta más (hoy, ${euros(e.perdida_cancelar)}) que la pérdida prevista en el escenario bajo (${euros(e.perdida_bajo)}).`)];
+  else txt = [fechaLim, nb(` (${enDias(M.diasEntre(e.hoy, lim.fecha))}). Hasta ese día cancelar cuesta ${euros(lim.perdida_antes)}; desde el ${fechaCorta(lim.salto)} costaría ${euros(lim.perdida_despues)}, más que la pérdida prevista en el escenario bajo (${euros(e.perdida_bajo)}).`)];
   return h('p', { class: 'regla-larga m-limite' }, h('b', {}, 'Fecha límite de decisión: '), txt);
 }
 
@@ -177,12 +181,13 @@ function graficaPNR(modelo, e) {
   const X = (f) => ml + (M.diasEntre(desde, f) / total) * pw;
   const Y = (v) => mt + ph - (v / techo) * ph;
   const r1 = (n) => Math.round(n * 10) / 10;
+  const cuadrado = (clase, cx, cy, lado) => s('rect', { class: clase, x: r1(cx - lado / 2), y: r1(cy - lado / 2), width: lado, height: lado }); // ingreso = cuadrado; coste = círculo
 
   // rejilla y ejes (recesivos)
   const ejes = s('g', { class: 'g-ejes', 'aria-hidden': 'true' });
   for (let v = 0; v <= techo; v += paso) {
     ejes.append(s('line', { class: v ? 'g-rejilla' : 'g-base', x1: ml, x2: W - mr, y1: r1(Y(v)), y2: r1(Y(v)) }),
-      s('text', { class: 'g-eje-txt', x: ml - 8, y: r1(Y(v)) + 4, 'text-anchor': 'end' }, v ? `${miles(v / 100)} €` : '0'));
+      s('text', { class: 'g-eje-txt', x: ml - 8, y: r1(Y(v)) + 4, 'text-anchor': 'end' }, v ? nb(`${miles(v / 100)} €`) : '0'));
   }
   let n = 0;
   for (let f = desde; f < hasta; f = M.sumaDias(f, 7), n += 1) {
@@ -205,7 +210,7 @@ function graficaPNR(modelo, e) {
     s('path', { class: 'g-coste', d: tramo(pasados, X(e.hoy)) }),
     s('path', { class: 'g-coste g-futuro', d: tramo(futuros, X(hasta)) }),
     s('polyline', { class: 'g-ingreso', points: asegurado.map((p) => `${r1(X(p.fecha))},${r1(Y(p.valor))}`).join(' ') }),
-    modelo.ventas.filter((v) => v.fecha <= e.hoy && v.fecha >= desde).map((v) => s('circle', { class: 'g-ingreso-pto', cx: r1(X(v.fecha)), cy: r1(Y(M.ingresosAsegurados(modelo, v.fecha))), r: 3.5 })));
+    modelo.ventas.filter((v) => v.fecha <= e.hoy && v.fecha >= desde).map((v) => cuadrado('g-ingreso-pto', X(v.fecha), Y(M.ingresosAsegurados(modelo, v.fecha)), 7)));
 
   // hoy y fecha límite. Los valores de hoy van rotulados arriba, fuera del área de datos, para que no pisen las series.
   const xHoy = X(e.hoy);
@@ -215,7 +220,7 @@ function graficaPNR(modelo, e) {
     s('text', { class: 'g-nota', x: r1(xHoy + (hoyDer ? -7 : 7)), y: 20, 'text-anchor': hoyDer ? 'end' : 'start' },
       s('tspan', { class: 'g-fuerte' }, `Hoy · ${fechaCorta(e.hoy)}`),
       s('tspan', { class: 'g-punto-coste', dx: 12 }, '●'), s('tspan', { dx: 4 }, `Comprometido ${euros(e.comprometido)}`),
-      s('tspan', { class: 'g-punto-ingreso', dx: 12 }, '●'), s('tspan', { dx: 4 }, `Asegurado ${euros(e.ingresos_asegurados)}`)));
+      s('tspan', { class: 'g-punto-ingreso', dx: 12 }, '■'), s('tspan', { dx: 4 }, `Asegurado ${euros(e.ingresos_asegurados)}`)));
   if (e.limite) {
     const xl = X(e.limite.fecha);
     const izq = e.limite.pasada ? xl > ml + 230 : xl > W - 250; // el rótulo se aleja de la línea de «hoy»
@@ -227,13 +232,13 @@ function graficaPNR(modelo, e) {
   const yC = Y(e.comprometido), yI = Y(e.ingresos_asegurados);
   const etiquetas = s('g', { 'aria-hidden': 'true' },
     s('circle', { class: 'g-coste-pto', cx: r1(xHoy), cy: r1(yC), r: 5 }),
-    s('circle', { class: 'g-ingreso-hoy', cx: r1(xHoy), cy: r1(yI), r: 5 }),
+    cuadrado('g-ingreso-hoy', xHoy, yI, 9),
     xHoy < W - 260 ? s('text', { class: 'g-nota g-halo', x: W - mr - 4, y: r1(Y(e.costes) - 9), 'text-anchor': 'end' }, `Día del evento: ${euros(e.costes)}`) : null);
 
   // capa de lectura: línea vertical + recuadro con los valores del día señalado (ratón, dedo o flechas del teclado)
   const cruz = s('line', { class: 'g-cruz', x1: 0, x2: 0, y1: mt, y2: mt + ph });
   const cruzC = s('circle', { class: 'g-coste-pto', r: 4 });
-  const cruzI = s('circle', { class: 'g-ingreso-hoy', r: 4 });
+  const cruzI = s('rect', { class: 'g-ingreso-hoy', width: 8, height: 8 });
   const lectura = s('g', { class: 'g-lectura', 'aria-hidden': 'true' }, cruz, cruzC, cruzI);
   lectura.style.display = 'none';
   const caja = h('div', { class: 'm-tooltip', role: 'status' });
@@ -251,7 +256,7 @@ function graficaPNR(modelo, e) {
     const x = X(f);
     cruz.setAttribute('x1', r1(x)); cruz.setAttribute('x2', r1(x));
     cruzC.setAttribute('cx', r1(x)); cruzC.setAttribute('cy', r1(Y(comp)));
-    cruzI.setAttribute('cx', r1(x)); cruzI.setAttribute('cy', r1(Y(aseg == null ? 0 : aseg)));
+    cruzI.setAttribute('x', r1(x - 4)); cruzI.setAttribute('y', r1(Y(aseg == null ? 0 : aseg) - 4));
     cruzI.style.display = aseg == null ? 'none' : '';
     lectura.style.display = '';
     caja.replaceChildren(
@@ -343,7 +348,7 @@ function partidasPNR(e) {
     plegable('Ver las condiciones de pago y cancelación de cada partida', false,
       h('ul', { class: 'lista' }, [...e.partidas].sort((a, b) => b.importe - a.importe).map((p) => h('li', { class: 'fila' },
         h('div', { class: 'fila-cab' }, h('span', { class: 'fila-t' }, p.descripcion), h('span', { class: 'num' }, euros(p.importe))),
-        h('p', { class: 'fila-d' }, (mod.pagos[p.id] && mod.pagos[p.id].condiciones) || 'Sin condiciones cargadas.'))))));
+        h('p', { class: 'fila-d' }, nb((mod.pagos[p.id] && mod.pagos[p.id].condiciones) || 'Sin condiciones cargadas.')))))));
 }
 
 // ═════════════════════════════ MÓDULO 2 · CUADRILLA POR FASE ═════════════════════════════
@@ -361,9 +366,9 @@ const AVISOS_LIMITE = ['descanso', 'pausa', 'semana', 'preaviso', 'sin_empresa',
 const AVISOS_APARTE = ['nocturnas', 'festivo'];
 const ABIERTOS = ['descanso', 'pausa', 'semana', 'preaviso', 'sin_empresa'];
 
-// Aviso en lenguaje llano: «Luis M. · técnico de sonido: 14 h el viernes y entra el sábado con 8 h de descanso».
+// Aviso en lenguaje llano: «Técnico de sonido 1: 14 h el viernes y entra el sábado con 8 h de descanso».
 export function textoAviso(a, r = M.REGLAS) {
-  const quien = `${a.persona} · ${a.puesto}`;
+  const quien = a.persona; // la persona es el puesto y un número: «Técnico de sonido 1»
   const d = a.datos;
   switch (a.tipo) {
     case 'jornada': return nb(`${quien}: ${horas(d.efectivas_min)} el ${diaNombre(d.inicio)}, ${horas(d.exceso_min)} por encima de las ${r.jornada_max_h} h.`);
@@ -422,36 +427,41 @@ export function vistaCuadrilla(main) {
     h('p', { class: 'm-etiqueta-legal' }, AVISO_CUADRILLA),
     h('fieldset', { class: 'm-recargos' },
       h('legend', {}, 'Recargos sobre la tarifa por hora'),
-      campo('cua-exceso', `Exceso sobre ${M.REGLAS.jornada_max_h} h (%)`, 'recargo_exceso'),
+      campo('cua-exceso', nb(`Exceso sobre ${M.REGLAS.jornada_max_h} h (%)`), 'recargo_exceso'),
       campo('cua-nocturno', 'Nocturnidad (%)', 'recargo_nocturno'),
       h('p', { class: 'nota' }, nb('0 % por defecto: los recargos dependen del convenio aplicable. Cambia el porcentaje para ver el coste con el tuyo.'))),
     cuerpo);
   pintarCuadrilla(cuerpo, false);
 }
 
-function pintarCuadrilla(cuerpo, anunciar) {
+function pintarCuadrilla(cuerpo, anunciar, foco) {
   const reglas = { ...M.REGLAS, recargo_exceso_pct: ui.recargo_exceso, recargo_nocturno_pct: ui.recargo_nocturno };
   const pl = L.plan(data, ctx.avisos(), ctx.colchon());
   const lineas = mod.cuadrilla.lineas_presupuesto.map((id) => pl.lineas.find((l) => l.id === id)).filter(Boolean);
   const presupuesto = lineas.reduce((t, l) => t + l.importe, 0);
   const r = M.resumenCuadrilla(mod.cuadrilla.turnos, reglas, presupuesto);
-  cuerpo.replaceChildren(resumenCUA(r), cronogramaCUA(r), avisosCUA(r, reglas), fasesCUA(r), presupuestoCUA(r, lineas));
-  if (anunciar) ctx.cambio();
-  if (anunciar) ctx.anunciar(`Recargos: exceso ${ui.recargo_exceso} %, nocturnidad ${ui.recargo_nocturno} %. Coste real ${euros(r.coste)} frente a ${euros(r.presupuesto)} presupuestados.`);
+  cuerpo.replaceChildren(resumenCUA(r), cronogramaCUA(r), avisosCUA(r, reglas, cuerpo), fasesCUA(r), presupuestoCUA(r, lineas));
+  if (anunciar) {
+    ctx.cambio();
+    ctx.anunciar(typeof anunciar === 'function' ? anunciar(r) : `Recargos: exceso ${ui.recargo_exceso} %, nocturnidad ${ui.recargo_nocturno} %. Coste real ${euros(r.coste)} frente a ${euros(r.presupuesto)} presupuestados.`);
+  }
+  if (foco) { const el = document.getElementById(foco); if (el) el.focus(); }
 }
 
-const nLimite = (r) => AVISOS_LIMITE.reduce((t, k) => t + r.avisos_por_tipo[k], 0);
-const nAparte = (r) => AVISOS_APARTE.reduce((t, k) => t + r.avisos_por_tipo[k], 0);
+// Los avisos marcados «No aplica por convenio» no cuentan (ui.avisos)
+const nLimite = (r) => M.contarAvisos(r.avisos, ui.avisos, AVISOS_LIMITE).n;
+const nAparte = (r) => M.contarAvisos(r.avisos, ui.avisos, AVISOS_APARTE).n;
 
 function resumenCUA(r) {
   const dias = new Set(r.por_persona.flatMap((p) => p.detalle.map((t) => t.inicio.slice(0, 10)))).size;
   const desv = r.desviacion;
+  const marcados = M.contarAvisos(r.avisos, ui.avisos).no_aplica;
   return h('dl', { class: 'tarjetas m-cifras' },
-    tarjeta('Personas', String(r.personas), nb(`${r.turnos} turnos en ${dias} días.`)),
-    tarjeta('Horas', horasCortas(r.efectivas_min), nb(`${horasCortas(r.exceso_min)} por encima de las 9 h diarias y ${horasCortas(r.nocturnas_min)} nocturnas.`)),
     tarjeta('Coste real / presupuestado', `${euros(r.coste)} / ${euros(r.presupuesto)}`,
       nb(desv === 0 ? 'Igual que lo presupuestado.' : `${eurosSigno(desv)} (${desv > 0 ? '+' : '−'}${dec1(Math.abs(r.desviacion_pct))} %) ${desv > 0 ? 'por encima de' : 'por debajo de'} la partida de personal del plan.${r.recargos ? ` Incluye ${euros(r.recargos)} de recargos.` : ''}`)),
-    tarjeta('Avisos', String(nLimite(r)), nb(`Límites superados. Además, ${nAparte(r)} para contar aparte (nocturnas y domingo).`)));
+    tarjeta('Avisos', String(nLimite(r)), nb(`Límites superados. Además, ${nAparte(r)} para contar aparte (nocturnas y domingo).${marcados ? ` ${marcados} ${plural(marcados, 'marcado «No aplica por convenio» no cuenta', 'marcados «No aplica por convenio» no cuentan')}.` : ''}`)),
+    tarjeta('Personas', String(r.personas), nb(`${r.turnos} turnos en ${dias} días.`)),
+    tarjeta('Horas', horasCortas(r.efectivas_min), nb(`${horasCortas(r.exceso_min)} por encima de las 9 h diarias y ${horasCortas(r.nocturnas_min)} nocturnas.`)));
 }
 
 // Texto de la barra: «▲ 14 h»; si el turno es corto y no cabe (al ancho mínimo del cronograma), sin unidad: «▲5,8».
@@ -468,16 +478,17 @@ function cronogramaCUA(r) {
   const nDias = (t1 - t0) / 1440;
   const dia0 = [...turnos].sort((a, b) => a.ini_min - b.ini_min)[0].inicio.slice(0, 10);
   // avisos que se marcan en el turno (▲) y avisos que se marcan en la persona
+  const vigentes = M.avisosVigentes(r.avisos, ui.avisos);
   const enTurno = {};
   const marca = (id, tipo) => { (enTurno[id] = enTurno[id] || []).push(tipo); };
-  for (const a of r.avisos) {
+  for (const a of vigentes) {
     if (a.tipo === 'jornada' || a.tipo === 'pausa' || a.tipo === 'preaviso') a.turnos.forEach((id) => marca(id, a.tipo));
     if (a.tipo === 'descanso') marca(a.turnos[1], 'descanso');
   }
   const NOMBRE = { jornada: 'jornada larga', pausa: 'sin pausa', preaviso: 'avisado tarde', descanso: 'entra sin 12 h de descanso' };
   const enPersona = (p) => [
-    r.avisos.some((a) => a.persona === p.persona && a.tipo === 'sin_empresa') ? 'sin empresa' : null,
-    r.avisos.some((a) => a.persona === p.persona && a.tipo === 'semana') ? `más de ${M.REGLAS.semana_max_h} h` : null,
+    vigentes.some((a) => a.persona === p.persona && a.tipo === 'sin_empresa') ? 'sin empresa' : null,
+    vigentes.some((a) => a.persona === p.persona && a.tipo === 'semana') ? nb(`más de ${M.REGLAS.semana_max_h} h`) : null,
   ].filter(Boolean);
 
   const pista = () => { const el = h('ul', { class: 'gantt-pista' }); el.style.setProperty('--dias', String(nDias)); return el; };
@@ -500,7 +511,7 @@ function cronogramaCUA(r) {
       ul.append(li);
     }
     return h('div', { class: 'gantt-fila' },
-      h('div', { class: 'gantt-nombre' }, h('b', {}, p.persona), h('span', { class: 'gantt-puesto' }, `${p.puesto} · ${p.tipo_empresa === 'proveedor' || p.tipo_empresa === 'promotora' ? p.empresa : TIPO_EMPRESA[p.tipo_empresa]}`),
+      h('div', { class: 'gantt-nombre' }, h('b', {}, p.persona), h('span', { class: 'gantt-puesto' }, p.tipo_empresa === 'proveedor' || p.tipo_empresa === 'promotora' ? p.empresa : TIPO_EMPRESA[p.tipo_empresa]),
         enPersona(p).map((x) => h('span', { class: 'aviso-tag' }, x))),
       ul);
   });
@@ -515,20 +526,46 @@ function cronogramaCUA(r) {
     h('p', { class: 'nota' }, 'Cada barra es un turno, con sus horas efectivas (sin la pausa). Los turnos de noche del sábado acaban en la madrugada del domingo.'));
 }
 
-function avisosCUA(r, reglas) {
+const ESTADO_AVISO = { por_revisar: 'Por revisar', revisado: 'Revisado con mi gestoría', no_aplica: 'No aplica por convenio' };
+const ESTADO_CLASE = { por_revisar: 'est-detectado', revisado: 'est-confirmado', no_aplica: 'est-no_aplica' }; // mismas marcas que «Lo que supera la referencia»
+const ACCION_AVISO = { revisado: 'Revisado con mi gestoría', no_aplica: 'No aplica por convenio', por_revisar: 'Reabrir' };
+const ORDEN_ACCIONES = ['revisado', 'no_aplica', 'por_revisar'];
+const idAviso = (a) => `cav-${M.claveAviso(a)}`;
+
+function marcarAviso(a, nuevo, cuerpo) {
+  if (nuevo === 'por_revisar') delete ui.avisos[M.claveAviso(a)]; else ui.avisos[M.claveAviso(a)] = nuevo;
+  pintarCuadrilla(cuerpo, (r) => {
+    const k = M.contarAvisos(r.avisos, ui.avisos);
+    return nb(`Aviso de ${a.persona}: ${ESTADO_AVISO[nuevo].toLowerCase()}. Cuentan ${k.n} avisos, con ${euros(k.coste)} de coste afectado.`);
+  }, `${idAviso(a)}-t`);
+}
+
+function filaAviso(a, reglas, cuerpo) {
+  const e = M.estadoAviso(ui.avisos, a);
+  const texto = textoAviso(a, reglas);
+  return h('li', { class: `fila m-aviso m-aviso-${e}`, id: idAviso(a) },
+    h('p', { class: 'fila-t', id: `${idAviso(a)}-t`, tabindex: '-1' }, h('span', { class: `estado ${ESTADO_CLASE[e]}` }, ESTADO_AVISO[e]), ' ', e === 'no_aplica' ? h('s', {}, texto) : texto),
+    h('p', { class: 'fila-d' }, reglaAviso(a, reglas)),
+    h('div', { class: 'acciones', role: 'group', 'aria-label': `Acciones del aviso de ${a.persona}` },
+      ORDEN_ACCIONES.filter((x) => x !== e).map((x) => h('button', { type: 'button', class: `btn ${x === 'revisado' ? 'btn-pri' : 'btn-sec'}`, onclick: () => marcarAviso(a, x, cuerpo) }, ACCION_AVISO[x]))));
+}
+
+function avisosCUA(r, reglas, cuerpo) {
   const titulo = TITULO_AVISO(reglas);
+  if (!ui.abiertos) ui.abiertos = new Set(ABIERTOS);
   const grupo = (tipo) => {
     const lista = r.avisos.filter((a) => a.tipo === tipo);
     if (!lista.length) return null;
-    const coste = lista.reduce((t, a) => t + (a.coste || 0), 0);
-    return plegable(nb(`${titulo[tipo]} · ${lista.length} ${plural(lista.length, 'aviso', 'avisos')}${coste ? ` · ${euros(coste)}` : ''}`), ABIERTOS.includes(tipo),
-      h('ul', { class: 'lista m-avisos' }, lista.map((a) => h('li', { class: 'fila' },
-        h('p', { class: 'fila-t' }, textoAviso(a, reglas)),
-        h('p', { class: 'fila-d' }, reglaAviso(a, reglas))))));
+    const k = M.contarAvisos(r.avisos, ui.avisos, [tipo]);
+    const det = plegable(nb(`${titulo[tipo]} · ${k.n} ${plural(k.n, 'aviso', 'avisos')}${k.coste ? ` · ${euros(k.coste)}` : ''}${k.no_aplica ? ` · ${k.no_aplica} no ${plural(k.no_aplica, 'aplica', 'aplican')}` : ''}`), ui.abiertos.has(tipo),
+      h('ul', { class: 'lista m-avisos' }, lista.map((a) => filaAviso(a, reglas, cuerpo))));
+    det.addEventListener('toggle', () => { if (det.open) ui.abiertos.add(tipo); else ui.abiertos.delete(tipo); }); // el grupo sigue como lo dejó la persona al repintar
+    return det;
   };
   return h('section', { class: 'm-bloque' },
     h('h2', {}, 'Avisos'),
     h('p', { class: 'nota' }, 'El coste de cada aviso es el de las horas o turnos a los que afecta, a la tarifa cargada. No es una sanción ni un sobrecoste seguro.'),
+    h('p', { class: 'nota' }, 'Cada aviso empieza «Por revisar». «Revisado con mi gestoría» sigue contando, marcado; «No aplica por convenio» deja de contar en el número de avisos y en el coste afectado.'),
     h('h3', {}, `Límites superados (${nLimite(r)})`),
     AVISOS_LIMITE.map(grupo),
     h('h3', {}, `Para contar aparte (${nAparte(r)})`),
@@ -539,13 +576,13 @@ function fasesCUA(r) {
   const fila = (nombre, f, personas) => [nombre, String(personas), horasCortas(f.ordinarias_min), horasCortas(f.exceso_min), horasCortas(f.nocturnas_min), euros(f.coste_base), euros(f.recargos), euros(f.coste)];
   return h('section', { class: 'm-bloque' },
     h('h2', {}, 'Horas y coste por fase'),
-    tabla('', ['Fase', 'Personas', 'Horas ordinarias', 'Exceso sobre 9 h', 'De ellas, nocturnas', 'Coste a tarifa', 'Recargos (según convenio)', 'Coste'],
+    tabla('', ['Fase', 'Personas', 'Horas ordinarias', nb(`Exceso sobre ${M.REGLAS.jornada_max_h} h`), 'De ellas, nocturnas', 'Coste a tarifa', 'Recargos (según convenio)', 'Coste'],
       M.FASES.map((f) => fila(FASE[f], r.por_fase[f], r.por_fase[f].personas)),
       fila('Total', r, r.personas)),
     h('p', { class: 'nota' }, 'Las horas nocturnas ya están dentro de las ordinarias o del exceso: se cuentan aparte solo para aplicarles su recargo.'),
     plegable('Ver horas y coste por persona', false,
       tabla('', ['Persona', 'Montaje', 'Evento', 'Desmontaje', 'Horas', 'Coste'], r.por_persona.map((p) => [
-        `${p.persona} · ${p.puesto}`,
+        p.persona,
         ...M.FASES.map((f) => (p.por_fase[f].efectivas_min ? horasCortas(p.por_fase[f].efectivas_min) : '—')),
         horasCortas(p.efectivas_min), euros(p.coste)]))));
 }
