@@ -7,10 +7,16 @@
 
 /* ── Tokens nuevos (prefijo --m-). Valores para el tema oscuro de la demo. ── */
 :root {
-  /* Series de la gráfica: pasos de los dos tonos de marca (morado y verde) validados sobre #1B0A26 para daltonismo y
-     contraste (≥ 3:1). El verde y el morado de marca tal cual (#00E6AC, #662181) no pasan la validación como par. */
+  /* Series de la gráfica (decisión de dirección visual, 13/12/2026). Ratios sobre el fondo #1B0A26 (superficie #2A1139):
+     coste #B866CF = 5,2:1 (4,7:1) · ingreso = el verde de marca #00E6AC = 11,6:1 (10,4:1).
+     Ningún morado de la guía llega a 3:1 (#662181 = 1,9:1, --bs-purple-2 #922181 = 2,5:1): el coste necesita un paso más claro
+     del mismo tono (#B866CF), aprobado como color de datos. El ingreso deja el #33B46E, que no está en la guía, y usa el verde
+     de marca: así la gráfica solo lleva los dos tonos de la marca. Entre sí: 2,2:1 de luminancia (el par anterior, 1,35:1) y
+     ΔE ≥ 53 con protanopía, deuteranopía y tritanopía (simulación Machado). Aun así, ninguna serie se distingue solo por el color:
+     coste = escalón grueso (continuo hasta hoy, discontinuo después); ingreso = línea fina con un punto por venta;
+     y los dos llevan su nombre junto al valor de «hoy» y en la leyenda. */
   --m-serie-coste: #B866CF; /* escalera de coste comprometido (morado: el contrapunto) */
-  --m-serie-ingreso: #33B46E; /* ingresos asegurados (verde: la voz) · ≈ --bs-green-2 */
+  --m-serie-ingreso: var(--d-acento); /* ingresos asegurados (verde de marca: la voz) */
   /* Fases del cronograma: morado lleno, verde lleno y hueco con borde discontinuo; todas con su nombre en la leyenda */
   --m-fase-montaje: var(--d-morado);
   --m-fase-montaje-texto: var(--d-texto);
@@ -18,7 +24,7 @@
   --m-fase-evento-texto: var(--d-acento-texto);
   --m-turno-borde: var(--d-apagado);
   --m-aviso-marca: var(--d-texto); /* contorno de los turnos con aviso (además del ▲) */
-  --m-noche: rgba(182, 163, 196, .16); /* franja de horario nocturno del cronograma */
+  --m-noche: rgba(182, 163, 196, .24); /* franja de horario nocturno del cronograma: lleva además un filo de 1 px y su nombre en la leyenda */
 }
 
 .m-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
@@ -26,7 +32,7 @@
 .m-bloque > h2:first-child, .m-figura h2 { margin-top: 0; }
 
 /* Etiqueta visible obligatoria de cada módulo */
-.m-etiqueta-legal { margin: .75rem 0 1rem; padding: .6rem .8rem; border: 2px solid var(--d-aviso); font-weight: 600; max-width: 70ch; }
+.m-etiqueta-legal { margin: .5rem 0 .75rem; padding: .5rem .75rem; border: 2px solid var(--d-aviso); font-weight: 600; max-width: 70ch; }
 
 /* ── Control de «hoy» ── */
 .hoy-control { display: grid; gap: .5rem; margin: 1rem 0; padding: .9rem 1rem; background: var(--d-superficie); border-top: 4px solid var(--d-acento); }
@@ -61,7 +67,7 @@
 .g-punto-coste { fill: var(--m-serie-coste); }
 .g-punto-ingreso { fill: var(--m-serie-ingreso); }
 .g-halo { paint-order: stroke; stroke: var(--d-fondo); stroke-width: 4px; stroke-linejoin: round; }
-.g-coste { fill: none; stroke: var(--m-serie-coste); stroke-width: 2.5; }
+.g-coste { fill: none; stroke: var(--m-serie-coste); stroke-width: 3; }
 .g-futuro { stroke-width: 2; stroke-dasharray: 6 5; }
 .g-ingreso { fill: none; stroke: var(--m-serie-ingreso); stroke-width: 2; stroke-linejoin: round; }
 .g-ingreso-pto { fill: var(--m-serie-ingreso); stroke: var(--d-fondo); stroke-width: 1.5; }
@@ -69,7 +75,7 @@
 .g-coste-pto { fill: var(--m-serie-coste); stroke: var(--d-fondo); stroke-width: 2; }
 .g-hoy { stroke: var(--d-texto); stroke-width: 1.5; }
 .g-limite { stroke: var(--d-texto); stroke-width: 1.5; stroke-dasharray: 2 4; }
-.g-limite-rombo { fill: var(--d-acento); stroke: var(--d-fondo); stroke-width: 1; }
+.g-limite-rombo { fill: var(--d-texto); stroke: var(--d-fondo); stroke-width: 1; } /* papel: el verde es la serie de ingresos */
 .g-cruz { stroke: var(--d-apagado); stroke-width: 1; }
 .m-tooltip { position: absolute; z-index: 2; max-width: 19rem; padding: .5rem .75rem; pointer-events: none; background: var(--d-pie); border: 1px solid var(--d-regla); font-size: .875rem; line-height: 1.4; }
 .m-tooltip[hidden] { display: none; }
@@ -80,7 +86,7 @@
 .muestra.m-muestra-coste { height: 0; border-top: 3px solid var(--m-serie-coste); }
 .muestra.m-muestra-ingreso { position: relative; height: 0; border-top: 2px solid var(--m-serie-ingreso); }
 .muestra.m-muestra-ingreso::after { content: ""; position: absolute; left: calc(50% - .25rem); top: calc(-.25rem - 1px); width: .5rem; height: .5rem; border-radius: 50%; background: var(--m-serie-ingreso); }
-.muestra.m-muestra-limite { width: .7rem; height: .7rem; margin: 0 .45rem; background: var(--d-acento); transform: rotate(45deg); }
+.muestra.m-muestra-limite { width: .7rem; height: .7rem; margin: 0 .45rem; background: var(--d-texto); transform: rotate(45deg); }
 .muestra.m-muestra-noche { background: var(--m-noche); border: 1px solid var(--d-regla); }
 
 /* ── Escenarios ── */
@@ -128,7 +134,8 @@
 /* fondo de cada pista: franjas de noche (22:00–06:00) y línea de cambio de día; cortes duros, no degradados suaves */
 .gantt-pista { position: relative; margin: 0; padding: 0; list-style: none;
   background-image: linear-gradient(90deg, var(--d-regla) 0 1px, transparent 1px),
-    linear-gradient(90deg, var(--m-noche) 0 25%, transparent 25% 91.6667%, var(--m-noche) 91.6667% 100%);
+    linear-gradient(90deg, var(--m-noche) 0 25%, transparent 25% 91.6667%, var(--m-noche) 91.6667% 100%),
+    linear-gradient(90deg, transparent calc(25% - 1px), var(--d-apagado) calc(25% - 1px) 25%, transparent 25% 91.6667%, var(--d-apagado) 91.6667% calc(91.6667% + 1px), transparent calc(91.6667% + 1px));
   background-size: calc(100% / var(--dias, 4)) 100%; background-repeat: repeat-x; }
 .turno { position: absolute; top: calc(50% - .9rem); height: 1.8rem; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
   border: 1px solid var(--m-turno-borde); font: 700 .75rem/1 var(--d-f-cifra); }
@@ -145,8 +152,77 @@
 .m-avisos .fila-d { font-size: .9375rem; }
 
 @media (min-width: 40rem) {
-  .gantt-fila { grid-template-columns: 11.5rem minmax(0, 1fr); }
+  /* 1.ª columna para los nombres futuros («Técnico de sonido 1»: 157 px, «Coordinador de accesos 1»: 209 px, Poppins 600 de 16 px,
+     más 8 px de aire): 13,5 rem = 216 px caben en una línea todos menos «Técnico de vídeo y pantalla 1» (233 px), que baja a dos.
+     La pista conserva ≥ 7,4 px por hora (4 días = 96 h → 710 px): 13,5 rem + 710 px = 58 rem, justo el contenido de 1280 px. */
+  .gantt { min-width: 58rem; }
+  .gantt-fila { grid-template-columns: 13.5rem minmax(0, 1fr); }
   .m-escenarios { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hoy-control { grid-template-columns: 1fr auto; align-items: center; }
   .hoy-rango { grid-column: 1 / -1; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   Dirección visual, 13/12/2026 · jerarquía de entrada, navegación y cronograma a 360–390 px
+   Solo afecta a las dos vistas nuevas (body:has(.m-etiqueta-legal): las dos llevan esa etiqueta) salvo la navegación,
+   que es de las cinco. Sin tocar JS ni HTML: el orden es VISUAL (order); el del DOM no cambia (ver lista para código).
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Orden de lectura visual: título → aviso → lo que manda → control → contexto → detalle ── */
+body:has(.m-etiqueta-legal) .contenido { display: flex; flex-direction: column; }
+body:has(.m-etiqueta-legal) .contenido > *, body:has(.m-etiqueta-legal) :where(#pnr-cuerpo, #cua-cuerpo) > * { order: 6; } /* cuerpo = display: contents: sus hijos son hijos de main a efectos de orden */
+body:has(.m-etiqueta-legal) #pnr-cuerpo, body:has(.m-etiqueta-legal) #cua-cuerpo { display: contents; }
+body:has(.m-etiqueta-legal) .contenido > #titulo-vista { order: 0; margin-bottom: .25rem; }
+body:has(.m-etiqueta-legal) .contenido > .m-etiqueta-legal { order: 1; }
+body:has(.m-etiqueta-legal) .contenido .m-limite { order: 2; }
+body:has(.m-etiqueta-legal) .contenido .m-cifras { order: 3; }
+body:has(.m-etiqueta-legal) .contenido .hoy-control, body:has(.m-etiqueta-legal) .contenido .m-recargos { order: 4; }
+body:has(.m-etiqueta-legal) .contenido > .meta { order: 5; margin: .25rem 0 .5rem; }
+body:has(.m-etiqueta-legal) .contenido .m-figura, body:has(.m-etiqueta-legal) .contenido .m-bloque { margin-top: 2rem; }
+
+/* ── Lo que manda: dos cifras con peso propio y el resto en segundo plano ── */
+.m-cifras .tarjeta { padding: .6rem .9rem; }
+.m-cifras .num { font-size: 1.15rem; }
+.m-cifras .tarjeta dt { font-weight: 600; }
+/* Punto de no retorno: pérdida si se cancela hoy (3.ª), después próximo salto (4.ª), entradas (2.ª) y comprometido (1.ª) */
+#pnr-cuerpo .m-cifras .tarjeta:nth-child(3) { order: -4; border-top: 10px solid var(--d-acento); }
+#pnr-cuerpo .m-cifras .tarjeta:nth-child(4) { order: -3; }
+#pnr-cuerpo .m-cifras .tarjeta:nth-child(2) { order: -2; }
+#pnr-cuerpo .m-cifras .tarjeta:nth-child(1) { order: -1; }
+/* Cuadrilla: coste real / presupuestado (3.ª) y avisos (4.ª) delante de personas y horas */
+#cua-cuerpo .m-cifras .tarjeta:nth-child(3) { order: -4; border-top: 10px solid var(--d-acento); }
+#cua-cuerpo .m-cifras .tarjeta:nth-child(4) { order: -3; border-top: 10px solid var(--d-acento); }
+#cua-cuerpo .m-cifras .tarjeta:nth-child(1) { order: -2; }
+#cua-cuerpo .m-cifras .tarjeta:nth-child(2) { order: -1; }
+#pnr-cuerpo .m-cifras .tarjeta:nth-child(3) .num,
+#cua-cuerpo .m-cifras .tarjeta:nth-child(3) .num,
+#cua-cuerpo .m-cifras .tarjeta:nth-child(4) .num { font-size: var(--d-t-cifra-l); line-height: 1.1; color: var(--d-acento); }
+/* Fecha límite de decisión: es la decisión; bloque lleno arriba, etiqueta en su propia línea */
+.m-limite { margin: .25rem 0 .75rem; padding: .75rem 1rem; border-left: 0; border-top: 10px solid var(--d-acento); font-size: 1.0625rem; line-height: 1.5; }
+.m-limite b { display: block; margin-bottom: .15rem; font-family: var(--d-f-titular); font-size: 1.15rem; }
+
+/* A 4 columnas (≥ 64 rem) el coste «real / presupuestado» no cabe en una celda: las dos cifras que mandan ocupan dos columnas cada una */
+@media (min-width: 64rem) {
+  #cua-cuerpo .m-cifras .tarjeta:nth-child(3), #cua-cuerpo .m-cifras .tarjeta:nth-child(4),
+  #cua-cuerpo .m-cifras .tarjeta:nth-child(1), #cua-cuerpo .m-cifras .tarjeta:nth-child(2) { grid-column: span 2; }
+}
+
+/* ── Navegación de cinco vistas por debajo de 40 rem: dos columnas, sin cortar ningún enlace ── */
+@media (max-width: 39.99rem) {
+  .vistas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .5rem; }
+  .vistas a { min-height: 44px; padding: .1rem .5rem .1rem 0; line-height: 1.2; }
+  /* en las dos vistas nuevas lo primero que se ve es el título, el aviso y lo que manda: ni el lema ni la franja de cifras del
+     Festival 2026 (que no son de estas vistas, 2027, y la franja es fija: 6,7 rem permanentes arriba) van delante */
+  body:has(.m-etiqueta-legal) .lema, body:has(.m-etiqueta-legal) .franja { display: none; }
+}
+
+/* ── Cronograma por debajo de 40 rem: el nombre pasa encima de su pista y se queda fijo al desplazar ── */
+@media (max-width: 39.99rem) {
+  .gantt-fila { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .gantt-fila .gantt-pista { height: 2.75rem; }
+  .gantt-nombre { position: sticky; left: 0; justify-self: start; width: max-content; max-width: calc(100vw - 2rem); flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 0 .5rem; padding: .4rem .5rem .1rem 0; border-right: 0; }
+  .gantt-nombre .aviso-tag { margin-top: 0; }
+  .gantt-cab .gantt-nombre { display: none; }
+  .m-scroll:has(.gantt) { scroll-snap-type: x proximity; }
+  .gantt-dia { scroll-snap-align: start; }
 }
