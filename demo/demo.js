@@ -4,11 +4,13 @@ import data from './data.js';
 import * as A from './analitica.js';
 import * as L from './logica.js';
 import * as P from './presentacion.js';
+import * as MP from './modulos-presentacion.js';
 
 const VISTAS = {
   'entra': { titulo: 'Lo que entró', ga: '/demo/entra', pintar: vistaEntra },
   'no-cuadra': { titulo: 'Lo que supera la referencia', ga: '/demo/supera', pintar: vistaNoCuadra },
   'queda': { titulo: 'Lo que queda', ga: '/demo/queda', pintar: vistaQueda },
+  ...MP.VISTAS_MODULOS,
 };
 const ETIQUETA = { detectado: 'Por revisar', confirmado: 'Confirmado', justificado: 'Justificado', no_aplica: 'No aplica' };
 const ACCION = { confirmado: 'Confirmar', justificado: 'Justificar', no_aplica: 'No aplica', detectado: 'Reabrir' };
@@ -21,9 +23,11 @@ const RIESGO = {
 };
 
 const estado = { avisos: L.estadosIniciales(data), colchon: data.plan.colchon_pct };
+MP.conectar({ avisos: () => estado.avisos, colchon: () => estado.colchon, anunciar, cambio: pintarFranja });
 const lineaPorId = Object.fromEntries(data.lineas_compra.map((l) => [l.id, l]));
 const docPorRef = Object.fromEntries(data.documentos.map((d) => [d.ref, d]));
 const $ = (sel) => document.querySelector(sel);
+const PROYECTO_BASE = $('.proyecto').textContent;   // cabecera de las tres vistas del cierre de 2026
 const al = (cts) => Math.round(cts / 100) * 100;                 // al euro (solo lo que se ve)
 // Espacio de no separación entre cifra y unidad («216 h», «18 jornadas», «2 grupos», «3 días», «2.268 €»): no se parten.
 const nb = (txt) => String(txt).replace(/(\d) (?=(?:h|jornadas?|grupos?|días?|€|ud|viajes?|m²)(?![A-Za-zÀ-ÿ]))/g, '$1\u00A0');
@@ -54,7 +58,7 @@ function docTexto(ref, linea) {
 // ── franja fija ──
 function haCambiado() {
   const e0 = L.estadosIniciales(data);
-  return estado.colchon !== data.plan.colchon_pct || data.avisos.some((a) => estado.avisos[a.id] !== e0[a.id]);
+  return estado.colchon !== data.plan.colchon_pct || data.avisos.some((a) => estado.avisos[a.id] !== e0[a.id]) || MP.modulosCambiados();
 }
 function pintarFranja() {
   $('#bloque-reinicio').hidden = !haCambiado();
@@ -357,7 +361,8 @@ function pintar(enfocar) {
   const main = $('#contenido');
   main.replaceChildren(h('h1', { id: 'titulo-vista', tabindex: '-1' }, VISTAS[v].titulo));
   VISTAS[v].pintar(main);
-  document.title = `${VISTAS[v].titulo} · ${data.proyecto.nombre} (ejemplo) · Margen Directo`;
+  document.title = `${VISTAS[v].titulo} · ${VISTAS[v].proyecto || data.proyecto.nombre} (ejemplo) · Margen Directo`;
+  $('.proyecto').textContent = VISTAS[v].proyecto ? `${VISTAS[v].proyecto} (siguiente edición)` : PROYECTO_BASE;   // vistas 2027: «Festival Ría Norte 2027 (siguiente edición)»
   document.querySelectorAll('.vistas a').forEach((a) => {
     if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -370,6 +375,7 @@ function pintar(enfocar) {
 function reiniciar() {
   estado.avisos = L.estadosIniciales(data);
   estado.colchon = data.plan.colchon_pct;
+  MP.reiniciarModulos();
   pintar(true);
   anunciar('Ejemplo original restaurado.');
 }

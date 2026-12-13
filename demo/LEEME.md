@@ -19,6 +19,7 @@ Abrir `http://localhost:8000/`.
 - `cookies/index.html`: política de cookies de la demo (HTML estático, sin JavaScript).
 - `og.png`: imagen de la vista previa (1200×630, < 300 KB), generada con `tools/generar-og.mjs` (Playwright; `npm install` en `demo/` o Playwright global).
 - `logica.js`: el cálculo (cierre, corregido, plan), sin DOM; lo usan la página y la prueba de paridad.
+- `modulos-data.js`, `modulos-logica.js`, `modulos-presentacion.js`, `modulos.css`: las vistas «Punto de no retorno» y «Cuadrilla por fase» (datos ficticios propios de la edición 2027; cálculo en céntimos enteros, sin DOM, en `modulos-logica.js`). `demo.js` las suma a `VISTAS`.
 - `data.json`: los datos publicables. `data.js` es el mismo contenido como módulo: la CSP (`connect-src 'none'`) no deja leer `data.json` con `fetch`.
 - `fonts/`: Aleo 300/700, Poppins 400/600 y JetBrains Mono, autoalojadas, con su licencia OFL.
 - `tools/`: comprobaciones con Node (sin dependencias).
@@ -40,6 +41,10 @@ node demo/tools/generar-data.mjs <archivo-de-origen.json>
 
 ```bash
 node demo/tools/paridad.mjs <archivo-de-origen.json>
+```
+
+```bash
+node demo/tools/test-logica.mjs
 ```
 
 ```bash
