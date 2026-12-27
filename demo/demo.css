@@ -34,7 +34,7 @@ a { color: var(--d-acento); }
   text-decoration: none; border-bottom: 3px solid transparent; font-weight: 600;
 }
 .vistas a[aria-current="page"] { border-bottom-color: var(--d-acento); color: var(--d-acento); }
-.vistas a[aria-current="page"]::before { content: "▸ "; }
+.vistas a[aria-current="page"]::before { content: "▸"; margin-right: .4em; }
 
 .franja { position: sticky; top: 0; z-index: 5; background: var(--d-superficie); border-bottom: 1px solid var(--d-borde); }
 .franja-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 0; margin-bottom: 0; padding-top: .4rem; }
