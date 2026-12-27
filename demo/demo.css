@@ -180,7 +180,7 @@ a { color: var(--d-acento); }
 .opcion { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; min-width: 44px; padding: .25rem .9rem; cursor: pointer;
   background: var(--d-fondo); color: var(--d-texto); font: 600 1rem/1 var(--d-f-cifra);
   clip-path: polygon(var(--d-corte) 0, 100% 0, calc(100% - var(--d-corte)) 100%, 0 100%); }
-.opcion input { width: 1.2rem; height: 1.2rem; accent-color: var(--d-morado); margin: 0; }
+.opcion input { width: 1.5rem; height: 1.5rem; accent-color: var(--d-morado); margin: 0; cursor: pointer; }
 .opcion:has(input:checked) { background: var(--d-texto); color: var(--d-morado); }
 .colchon:has(input:focus-visible) .opcion:has(input:focus-visible) { outline: 3px solid var(--d-texto); outline-offset: 2px; }
 
@@ -257,4 +257,22 @@ a { color: var(--d-acento); }
 
 @media (prefers-reduced-motion: no-preference) {
   .btn, .opcion { transition: border-color .15s ease, filter .15s ease; }
+}
+
+/* QA de móvil (27/12/2026). Solo presentación: ni textos, ni datos, ni lógica.
+   1) Las vistas, en una fila con desplazamiento lateral (antes se apilaban y ocupaban media pantalla a 390 px).
+      La activa sigue marcada con la línea verde de 3 px. La fila llega al borde de la pantalla (margen negativo) para que el enlace que no cabe
+      se vea cortado y se entienda que se desplaza. demo.js centra la vista activa al pintar. */
+@media (max-width: 39.99rem) {
+.vistas { flex-wrap: nowrap; gap: 0 .25rem; overflow-x: auto; margin: 0 -1rem; padding: 4px 1rem 6px; scroll-padding-inline: 1rem; scrollbar-width: thin; scrollbar-color: var(--d-acento) transparent; }
+.vistas a { flex: 0 0 auto; white-space: nowrap; }
+}
+/* 2) Aviso de cookies compacto en móvil: el título va en línea con el texto, sin márgenes sobrantes y los dos botones en una fila
+      del mismo tamaño y el mismo estilo (Aceptar no pesa más que Rechazar). El texto no cambia. */
+@media (max-width: 39.99rem) {
+  .cookies { padding: .6rem 1rem .7rem; }
+  .ck-t { display: inline; margin: 0 .4em 0 0; }
+  .ck-p { display: inline; margin: 0; font-size: .8125rem; line-height: 1.4; }
+  .ck-botones { flex-wrap: nowrap; gap: .5rem; margin-top: .5rem; }
+  .ck-btn { flex: 1 1 0; max-width: none; padding-left: .5rem; padding-right: .5rem; }
 }

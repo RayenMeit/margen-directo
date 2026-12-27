@@ -361,6 +361,12 @@ function pintar(enfocar) {
   document.querySelectorAll('.vistas a').forEach((a) => {
     if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  // Móvil: las vistas van en una fila con desplazamiento; deja la activa a la vista (solo presentación)
+  const activa = document.querySelector('.vistas a[aria-current="page"]');
+  if (activa) {
+    const fila = activa.parentElement;
+    fila.scrollLeft += activa.getBoundingClientRect().left - fila.getBoundingClientRect().left - (fila.clientWidth - activa.offsetWidth) / 2;
+  }
   $('#cierre').hidden = v === 'entra';
   A.vista(VISTAS[v].ga, VISTAS[v].titulo);
   pintarFranja();
