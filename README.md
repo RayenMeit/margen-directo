@@ -9,3 +9,9 @@ Interfaz de la aplicacion Margen Directo de Brain Streaming. Una sola pagina; lo
 - `app.js` es del propio dominio y no lleva SRI a propósito: con la caché de GitHub Pages (10 min), un `index.html` viejo con un `app.js` nuevo dejaría la página en blanco.
 - CSP por `<meta>`: solo scripts propios y conexiones a la API de Supabase del proyecto. GitHub Pages no permite cabeceras, así que `frame-ancestors` no se puede aplicar.
 - Todo dato que viene del servidor se pinta escapado con `esc()`.
+
+## Hoja para el cliente (29/12/2026)
+
+- Pestaña «Hoja para el cliente», solo para el administrador: vista previa en A4 y «Guardar como PDF» desde el navegador. Los textos se guardan en `hojas_revision` (`comentario`, `puntos`), tabla solo de administrador (RLS). No guardes textos internos en `proyectos`: esa fila la lee el cliente.
+- Sale lo confirmado, lo que queda por revisar con importe y lo justificado. No salen los avisos orientativos, los descartados ni el origen de las referencias.
+- El origen de cada referencia está en `avisos_origen`, que solo lee el administrador (RLS). No lo muevas a `avisos`: esa tabla la lee el cliente.
