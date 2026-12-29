@@ -87,21 +87,23 @@ if (!ruta) {
 } else {
   const o = JSON.parse(fs.readFileSync(ruta, 'utf8'));
   const s = o.cierre_servidor_25_11; const p = o.plan_2027_servidor_25_11;
+  // El origen es del 25/11. El 29/12 la referencia del vigilante pasó a 23 €/h: su aviso vale 1.296 € menos (6 €/h × 216 h).
+  const MENOS_29_12 = 1296;
   const cmp = (nombre, demo, serv) => (Math.round(demo) === Math.round(serv) ? ok(`(b) ${nombre}: igual que el servidor`) : mal(`(b) ${nombre}: demo ${demo} ≠ servidor ${serv}`));
   cmp('ingresos', k.ingresos / 100, s.ingresos);
   cmp('costes', k.costes / 100, s.costes);
   cmp('resultado', k.resultado / 100, s.resultado);
   if (k.margen_pct === s.margen_pct) ok('(b) margen %: igual que el servidor'); else mal(`(b) margen: ${k.margen_pct} ≠ ${s.margen_pct}`);
-  cmp('avisos confirmados (€)', k.confirmado / 100, s.avisos_confirmados_eur);
-  cmp('resultado corregido', k.corregido / 100, s.resultado_corregido);
+  cmp('avisos confirmados (€)', k.confirmado / 100, s.avisos_confirmados_eur - MENOS_29_12);
+  cmp('resultado corregido', k.corregido / 100, s.resultado_corregido - MENOS_29_12);
   const pl = L.plan(data, est0, p.colchon_pct);
   cmp('ingresos previstos del plan', pl.ingresos / 100, p.ingresos_previstos);
   // Divergencia conocida: el servidor no excluye la línea duplicada (pendiente de corregir en el servidor, fuera de esta
   // tarea). La demo sí. Se comprueba que la diferencia es EXACTAMENTE esa línea, ni un euro más.
   const dup = pl.fuera.reduce((s2, l) => s2 + cts(l.importe), 0);
   console.log(`INFO  (b) el plan del ARCHIVO DE ORIGEN (anterior) no excluía la línea duplicada (${pl.fuera.map((l) => l.id).join(', ') || 'ninguna'}, ${e(dup)}); el plan regenerado en el servidor el 25/11 sí cuadra con la demo: ver (b2)`);
-  cmp(`costes del plan + línea duplicada excluida (colchón ${p.colchon_pct} %)`, (pl.costes + dup) / 100, p.costes_plan);
-  cmp('resultado previsto − efecto de la línea duplicada', Math.round((pl.resultado_exacto_cts - dup * (1 + p.colchon_pct / 100)) / 100), p.resultado_previsto);
+  cmp(`costes del plan + línea duplicada excluida (colchón ${p.colchon_pct} %)`, (pl.costes + dup) / 100, p.costes_plan + MENOS_29_12);
+  cmp('resultado previsto − efecto de la línea duplicada', Math.round((pl.resultado_exacto_cts - dup * (1 + p.colchon_pct / 100)) / 100), p.ingresos_previstos - (p.costes_plan + MENOS_29_12) * (1 + p.colchon_pct / 100));
   // Recuento por riesgo: informativo. El plan del servidor es una foto del momento en que se generó (con los 12 avisos y
   // estados de entonces); la demo lo recalcula con los estados actuales y solo con los avisos publicados.
   for (const r of ['asumir', 'vigilar', 'mitigar']) {
@@ -109,12 +111,12 @@ if (!ruta) {
     console.log(`INFO  (b) líneas «${r}»: ${dv.n === sv.n && Math.round(dv.importe / 100) === Math.round(sv.importe) ? 'igual que el servidor' : 'distinto del plan guardado en el servidor (foto anterior; no cambia costes ni resultado)'}`);
   }
 }
-// ── (b2) plan regenerado en el servidor el 25/11 (A04 en «no aplica»; valores comunicados por Cowork) ──
+// ── (b2) plan esperado con la referencia del 29/12 (valores comunicados por Cowork; el servidor no se ha regenerado) ──
 // El escenario inicial de la demo tiene que dar exactamente esto, al céntimo y por riesgo.
-const SERVIDOR_PLAN_25_11_REGENERADO = { costes: 102271, resultado: 13397.32, mitigar: [2, 4260], vigilar: [0, 0], asumir: [17, 98011] };
+const PLAN_29_12 = { costes: 103567, resultado: 11997.64, mitigar: [1, 588], vigilar: [1, 4968], asumir: [17, 98011] };
 {
-  const sv = SERVIDOR_PLAN_25_11_REGENERADO; const pl = L.plan(data, est0, data.plan.colchon_pct);
-  (pl.costes === Math.round(sv.costes * 100) ? ok : mal)(`(b2) costes del plan regenerado en el servidor: ${e(pl.costes)}`);
+  const sv = PLAN_29_12; const pl = L.plan(data, est0, data.plan.colchon_pct);
+  (pl.costes === Math.round(sv.costes * 100) ? ok : mal)(`(b2) costes del plan esperado: ${e(pl.costes)}`);
   (Math.round(pl.resultado_exacto_cts) === Math.round(sv.resultado * 100) ? ok : mal)(`(b2) resultado previsto exacto: ${L.fmt(Math.round(pl.resultado_exacto_cts), { decimales: true })}`);
   for (const r of ['mitigar', 'vigilar', 'asumir']) {
     const [n, imp] = sv[r];

@@ -27,11 +27,15 @@ const DEMO = path.resolve(AQUI, '..');
 // ── Decisiones de Diego (25/11) ──
 // defecto 6: A08–A12 fuera. A04 (técnicos de sonido y luz) también fuera (Diego, 25/11): la jornada real ronda 250–300 €;
 // la referencia de la base no es comparable (en el servidor está en «no aplica» con ese motivo).
-const AVISOS_PUBLICOS = ['A01', 'A02', 'A03', 'A05', 'A06', 'A07'];
+// A03 (carpa) fuera (29/12): con los precios de 2024-2026 la referencia sube a ≈ 12 €/m² y la partida ya no la supera.
+const AVISOS_PUBLICOS = ['A01', 'A02', 'A05', 'A06', 'A07'];
 const REFERENCIAS = 'b';                                                      // §8.1: b limitada a REFERENCIAS_B
-const REFERENCIAS_B = ['A01', 'A03'];
+const REFERENCIAS_B = ['A01'];
 // Severidad en el servidor (leída en Supabase por Cowork el 25/11; el archivo de origen no la trae)
-const SEVERIDAD = { A01: 'alta', A02: 'alta', A03: 'alta', A04: 'alta', A05: 'media', A06: 'media', A07: 'alta' };
+const SEVERIDAD = { A01: 'media', A02: 'alta', A04: 'alta', A05: 'media', A06: 'media', A07: 'alta' };
+// 29/12/2026 (Diego): referencia del vigilante al día. 14 precios públicos de 2025-2026; redondeada a 23 €/h: (27,50 − 23) × 216 h.
+// El archivo de origen es del 25/11 y no se toca: estos valores mandan sobre los suyos. Gravedad media: entre el 10 y el 25 %.
+const ACTUALIZADOS = { A01: { eur: 972, desviacion_pct: 20, n_precios: 14, referencia: '23,00 €/h' } };
 // Documentos de ejemplo para las líneas que no tenían (defecto 2). IVA 21 %, salvo la subvención (sin IVA).
 const DOCS_EJEMPLO = [
   { ref: 'D6', tipo: 'otro', etiqueta: 'Contratos de actuación', numero: 'CA-2026-01 a 05', tercero: 'Varios', iva_pct: 21, lineas: ['L01'] },
@@ -94,7 +98,7 @@ const documentos = o.documentos.map((d) => {
 // Avisos (defectos 4, 6 y 8)
 const linea = Object.fromEntries(compra.map((l) => [l.id, l]));
 const docNum = Object.fromEntries(documentos.map((d) => [d.ref, d.numero]));
-const avisos = o.avisos.filter((a) => AVISOS_PUBLICOS.includes(a.id)).map((a) => {
+const avisos = o.avisos.filter((a) => AVISOS_PUBLICOS.includes(a.id)).map((a) => ({ ...a, ...ACTUALIZADOS[a.id] })).map((a) => {
   const l = linea[a.linea];
   if (!SEVERIDAD[a.id]) fail(`falta la severidad del aviso ${a.id}`);
   const base = { id: a.id, codigo: a.codigo, linea: a.linea, doc: a.doc, estado_inicial: a.estado_servidor, severidad: SEVERIDAD[a.id], eur: a.eur };

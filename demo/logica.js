@@ -82,7 +82,7 @@ export function plan(data, estados, colchonPct) {
   return { ingresos, costes, colchon_pct: colchonPct, colchon, resultado: Math.round(resultadoExacto / 100) * 100, resultado_exacto_cts: resultadoExacto, lineas, porRiesgo, fuera };
 }
 
-// Formato español: «21.579 €», «22.671,51 €», agrupando también los miles de 4 cifras (como el resto de la web).
+// Formato español: «20.283 €», «22.671,51 €», agrupando también los miles de 4 cifras (como el resto de la web).
 export function fmt(cts, { decimales = 'auto', signo = false } = {}) {
   const neg = cts < 0;
   const abs = Math.abs(cts);
