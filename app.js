@@ -6,8 +6,8 @@ const SUPABASE_KEY = "sb_publishable_kOMT6OayT5okpvmv9IK-Uw_h0LKy5Xx";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (s, el=document) => el.querySelector(s);
 const app = $("#app");
-const eur = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(v);
-const eur2 = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+const eur = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximumFractionDigits:0,useGrouping:"always"}).format(v);
+const eur2 = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"}).format(v);
 const pct = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{maximumFractionDigits:1}).format(v)+" %";
 const esc = s => String(s??"").replace(/[&<>"'`]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
 const fecha = d => d ? new Date(d+"T00:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"short",year:"numeric"}) : "—";
@@ -90,7 +90,7 @@ async function renderProyecto(pid, tab){
   const { data:p, error } = await sb.from("proyectos").select("*, organizaciones(id,nombre,zona,es_demo,nda_firmado)").eq("id",pid).maybeSingle();
   if(error||!p) return showError(error?.message||"Proyecto no encontrado");
   const tabs = [["cierre","Cierre · lo que te quedó"],["plan","Plan · lo que te va a quedar"],["mes","Mes · avisos y sorpresas"],["lineas","Líneas y documentos"]];
-  if(admin) tabs.push(["cargar","＋ Cargar (admin)"]);
+  if(admin) tabs.push(["hoja","Hoja para el cliente"],["cargar","＋ Cargar (admin)"]);
   app.innerHTML = `<div class="crumb"><a href="#/">${admin?"Cartera":"Inicio"}</a> › ${esc(p.organizaciones?.nombre||"")}</div>
   ${p.organizaciones?.es_demo?`<div class="demo">Ejemplo ficticio para demostración. Ninguna cifra corresponde a un cliente real.</div>`:""}
   <h1>${esc(p.nombre)}</h1><p class="sub">${esc(p.tipo)} · ${esc(p.estado)} · ${fecha(p.fecha_inicio)}${p.fecha_fin&&p.fecha_fin!==p.fecha_inicio?" → "+fecha(p.fecha_fin):""}</p>
@@ -101,6 +101,7 @@ async function renderProyecto(pid, tab){
   if(tab==="plan") return tabPlan(p, panel, admin);
   if(tab==="mes") return tabMes(p, panel, admin);
   if(tab==="lineas") return tabLineas(p, panel, admin);
+  if(tab==="hoja" && admin) return tabHoja(p, panel);
   if(tab==="cargar" && admin) return tabCargar(p, panel);
 }
 
@@ -108,7 +109,7 @@ async function renderProyecto(pid, tab){
 async function renderNuevo(){
   const { data:orgs } = await sb.from("organizaciones").select("id,nombre,es_demo").order("nombre");
   app.innerHTML = `<div class="crumb"><a href="#/">Cartera</a> › Nuevo</div><h1>Nuevo cliente o proyecto</h1>
-  <p class="sub">Para un cierre gratis: organización + el evento ya hecho. Sin NDA firmado se crea la ficha, pero no se pueden cargar documentos ni líneas.</p>
+  <p class="sub">Para la revisión sin coste: organización + el evento ya hecho. Sin NDA firmado se crea la ficha, pero no se pueden cargar documentos ni líneas.</p>
   <form id="fn" class="card frm">
     <h2>Organización</h2>
     <label>Existente<select name="org_id"><option value="">— nueva organización —</option>${(orgs||[]).filter(o=>!o.es_demo).map(o=>`<option value="${o.id}">${esc(o.nombre)}</option>`).join("")}</select></label>
@@ -223,7 +224,7 @@ async function tabCierre(p, panel){
     <div class="card"><h2>Por sede o fecha</h2><table><tr><th>Sede</th><th class="n">Entró</th><th class="n">Salió</th><th class="n">Quedó</th></tr>${(c.por_sede||[]).map(s=>`<tr><td>${esc(s.sede)}<div class="meta" style="color:var(--tx2);font-size:12px">${fecha(s.fecha)} · ${esc(s.ciudad||"")}${s.aforo?" · aforo "+s.aforo:""}</div></td><td class="n">${eur(s.ingresos)}</td><td class="n">${eur(s.costes)}</td><td class="n ${s.resultado>=0?"pos":"neg"}">${eur(s.resultado)}</td></tr>`).join("")}</table>
     <h2 style="margin-top:18px">Avisos</h2>
     <div class="grid g3"><div><h3>Detectados</h3><div class="kpi small">${c.avisos?.detectados??0}<span class="u">${eur(c.avisos?.eur_detectado)}</span></div></div><div><h3>Confirmados</h3><div class="kpi small pos">${c.avisos?.confirmados??0}<span class="u">${eur(c.avisos?.eur_confirmado)}</span></div></div><div><h3>Sorpresas</h3><div class="kpi small mid">${c.incidencias?.n??0}<span class="u">${eur(c.incidencias?.eur_nosotros)} asumidas</span></div></div></div>
-    <p class="msg">Lo detectado es una pista; solo lo confirmado se resta del resultado. <a href="#/p/${p.id}/mes">Revisar avisos →</a></p></div>
+    <p class="msg">Lo detectado es una pista; solo lo confirmado cuenta. <a href="#/p/${p.id}/mes">Revisar avisos →</a></p></div>
   </div>`;
 }
 
@@ -240,7 +241,7 @@ async function tabPlan(p, panel, admin){
   if(e1||e2) return panel.innerHTML=`<div class="card err">${esc((e1||e2).message)}</div>`;
   const res = r.resultado_previsto; const cls = res>=0 ? (res/(r.ingresos_previstos||1)>=0.15?"pos":"mid") : "neg";
   const rk = {asumir:"Asumir",vigilar:"Vigilar",mitigar:"Mitigar"};
-  panel.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(pl.nombre)}</h2><div class="meta" style="color:var(--tx2)">Estado: ${esc(pl.estado)} · colchón ${pct(r.colchon_pct)} ${pl.fecha_prevista?" · fecha prevista "+fecha(pl.fecha_prevista):""}</div></div>
+  panel.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(pl.nombre)}</h2><div class="meta" style="color:var(--tx2)">Estado: ${esc(pl.estado)} · colchón ${pct(r.colchon_pct)} ${pl.fecha_prevista?" · fecha prevista "+fecha(pl.fecha_prevista):""} · generado el ${new Date(pl.creado).toLocaleDateString("es-ES")}</div>${admin?`<button class="btn sm" id="gp2" style="margin-top:10px">Generar de nuevo con los avisos de hoy</button><div class="msg">El plan no cambia solo: si confirmas o descartas avisos después, genéralo otra vez. El anterior se conserva.</div>`:""}</div>
   <div class="grid g3">
     <div class="card"><h3>Ingresos previstos</h3><div class="kpi">${eur(r.ingresos_previstos)}</div><div class="msg">mismo nivel que el último evento; edítalo cuando tengas el presupuesto de venta</div></div>
     <div class="card"><h3>Costes previstos + colchón</h3><div class="kpi">${eur(r.costes_previstos+r.colchon_eur)}</div><div class="msg">${eur(r.costes_previstos)} + ${eur(r.colchon_eur)} de imprevistos</div></div>
@@ -251,19 +252,23 @@ async function tabPlan(p, panel, admin){
     <p class="msg"><b>Asumir:</b> precio en línea con el sector. <b>Vigilar:</b> pide una segunda oferta antes de firmar. <b>Mitigar:</b> hubo aviso confirmado: ya va al precio de referencia; cámbialo de proveedor o negocia.</p></div>
     <div class="card"><h2>Partidas del plan</h2><table><tr><th>Partida</th><th>Riesgo</th><th class="n">Importe</th></tr>${(ls||[]).map(l=>`<tr><td>${esc(l.descripcion)}<div class="meta" style="color:var(--tx2);font-size:12px">${esc(l.familia)} · ${l.cantidad} ${esc(l.unidad)} × ${l.dias} d × ${eur2(l.precio_unit)}${l.nota?" · "+esc(l.nota):""}</div></td><td><span class="pill ${l.riesgo==="mitigar"?"alta":l.riesgo==="vigilar"?"media":""}">${rk[l.riesgo]||esc(l.riesgo)}</span></td><td class="n">${eur(l.importe)}</td></tr>`).join("")}</table></div>
   </div>`;
+  const g2 = $("#gp2"); if(g2) g2.onclick = async ()=>{ g2.disabled=true; const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:pl.nombre, colchon:Number(pl.colchon_pct) }); if(error){ alert(error.message); g2.disabled=false; } else tabPlan(p,panel,admin); };
 }
 
 async function tabMes(p, panel, admin){
   const [{ data:av, error:e1 }, { data:inc, error:e2 }] = await Promise.all([
     sb.from("avisos").select("*").eq("proyecto_id",p.id).not("codigo","like","%-OLD").order("eur_riesgo",{ascending:false}),
-    sb.from("incidencias").select("*").eq("proyecto_id",p.id).order("importe_est",{ascending:false}) ]);
+    sb.from("incidencias").select("*").eq("proyecto_id",p.id).neq("estado","rechazada").order("importe_est",{ascending:false}) ]);
   if(e1||e2) return panel.innerHTML=`<div class="card err">${esc((e1||e2).message)}</div>`;
+  // De dónde sale cada referencia: interno. La tabla solo la lee el administrador (RLS).
+  const org = {};
+  if(admin && av?.length){ const { data:og } = await sb.from("avisos_origen").select("aviso_id,partida_ref,nivel,zona_ref").in("aviso_id", av.map(a=>a.id)); (og||[]).forEach(o=>{ org[o.aviso_id]=o; }); }
   const estados = [["confirmado","Confirmar"],["justificado","Justificar"],["no_aplica","No aplica"],["detectado","Reabrir"]];
   const asume = {nosotros:"lo asumimos nosotros",proveedor:"lo asume el proveedor",recinto:"lo asume el recinto",seguro:"va al seguro",no_se:"sin decidir"};
   panel.innerHTML = `<div class="grid g2">
     <div class="card"><h2>Avisos antes de firmar el siguiente</h2><p class="msg">Cada aviso compara una línea con la base de precios del sector o detecta un documento repetido. ${admin?"Confírmalo, justifícalo o descártalo.":"Si un aviso tiene explicación, justifícalo con una frase. Confirmarlo lo hace Diego contigo."}</p>
       ${admin?`<div style="margin:8px 0 4px"><button class="btn sm" id="recalc">Recalcular avisos</button></div>`:""}
-      ${(av||[]).map(a=>`<div class="aviso"><div><div class="t"><span class="pill ${esc(a.severidad)}">${esc(a.severidad)}</span> <span class="tag">${esc(a.codigo)}</span> ${esc(a.titulo)}</div><div class="d">${esc(a.detalle||"")}</div><div class="d">Riesgo: <b class="mono">${eur(a.eur_riesgo)}</b> · estado <span class="pill ${esc(a.estado)}">${esc(a.estado)}</span></div>${a.estado==="justificado"&&a.justificacion?`<div class="d">Justificación: ${esc(a.justificacion)}</div>`:""}</div>
+      ${(av||[]).map(a=>`<div class="aviso"><div><div class="t"><span class="pill ${esc(a.severidad)}">${esc(a.severidad)}</span> <span class="tag">${esc(a.codigo)}</span> ${esc(a.titulo)}</div><div class="d">${esc(a.detalle||"")}</div>${org[a.id]?`<div class="d tag">Interno: «${esc(org[a.id].partida_ref)}» · zona ${esc(org[a.id].zona_ref)} · ${org[a.id].nivel?.startsWith("familia")?"media de la familia":"partida comparable"}</div>`:""}<div class="d">Riesgo: <b class="mono">${eur(a.eur_riesgo)}</b> · estado <span class="pill ${esc(a.estado)}">${esc(a.estado)}</span></div>${a.estado==="justificado"&&a.justificacion?`<div class="d">Justificación: ${esc(a.justificacion)}</div>`:""}</div>
         <div class="acts">${admin?estados.filter(([k])=>k!==a.estado).map(([k,l])=>`<button class="btn sm" data-a="${esc(a.id)}" data-e="${k}">${l}</button>`).join(""):(["detectado","justificado"].includes(a.estado)?`<button class="btn sm" data-a="${esc(a.id)}" data-e="justificado">${a.estado==="justificado"?"Cambiar justificación":"Justificar"}</button>`:"")}</div></div>`).join("")||`<div class="msg">Sin avisos.</div>`}
     </div>
     <div class="card"><h2>Sorpresas de este evento</h2><p class="msg">Gastos que no estaban en el presupuesto. Son la materia prima del colchón del próximo plan.</p>
@@ -279,6 +284,89 @@ async function tabMes(p, panel, admin){
     }
     b.disabled=true; const { error } = await sb.rpc("estado_aviso", args); if(error) alert(error.message); tabMes(p,panel,admin); });
   const rc = $("#recalc"); if(rc) rc.onclick = async ()=>{ rc.disabled=true; const { data, error } = await sb.rpc("calcular_avisos",{ pid:p.id }); if(error) alert(error.message); else tabMes(p,panel,admin); };
+}
+
+// ---------- ADMIN: hoja de revisión que recibe el cliente (se guarda como PDF desde el navegador)
+// Lleva solo lo confirmado, lo que queda por revisar y lo justificado. Nunca los avisos orientativos, los descartados
+// ni el origen de las referencias.
+const ASUME_HOJA = {nosotros:"lo asumió la organización",proveedor:"lo asumió el proveedor",recinto:"lo asumió el recinto",seguro:"va al seguro",no_se:"sin acordar quién lo asume"};
+const sinPunto = s => String(s||"").trim().replace(/[.\s]+$/,"");
+function refDe(a, l){ // precio de referencia que usa el aviso: pagado − diferencia / unidades
+  const u = Number(l.cantidad)*Number(l.dias); return u ? Number(l.precio_unit) - Number(a.eur_riesgo)/u : null;
+}
+const U_HOJA = u => ({"ud":"€","pack":"€","licencia":"€","ud/día":"€ por unidad y día","m²/evento":"€/m²","dia":"€/día"}[u] || `€/${u}`);
+const num = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{minimumFractionDigits:Number.isInteger(Math.round(v*100)/100)?0:2,maximumFractionDigits:2,useGrouping:"always"}).format(v);
+const eurH = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{maximumFractionDigits:0,useGrouping:"always"}).format(v)+"\u00a0€";
+// Números de documento sin partir al final de la línea (recibe texto ya escapado)
+const entero = t => t.replace(/[A-Z0-9]+-[A-Z0-9]+(?:[-\/][A-Z0-9]+)*/g, m=>`<span class="h-nw">${m}</span>`);
+
+function proponerPuntos(conf, inc, linea, docs){
+  const out = [];
+  for(const a of conf.filter(x=>x.codigo!=="D03")){ const l=linea[a.linea_id]; if(!l) continue;
+    out.push(`La tarifa de «${l.descripcion}» antes del evento: se pagó a ${num(l.precio_unit)} ${U_HOJA(l.unidad)} y la referencia está en ${num(refDe(a,l))} ${U_HOJA(l.unidad)}.`); }
+  for(const a of conf.filter(x=>x.codigo==="D03")){ const l=linea[a.linea_id]; if(!l) continue;
+    const ds = Object.values(linea).filter(x=>x.tipo==="compra"&&x.descripcion.toLowerCase()===l.descripcion.toLowerCase()&&docs[x.documento_id]).map(x=>docs[x.documento_id].numero).filter(Boolean);
+    out.push(`Que «${l.descripcion}» se cobre una sola vez${ds.length>1?`: aparece en ${ds.join(" y en ")}`:""}.`); }
+  for(const i of inc) out.push(`Quién asume «${sinPunto(i.titulo)}» si se repite${i.importe_est?` (esta vez, ${eurH(i.importe_est)} estimados, ${ASUME_HOJA[i.asume]||"sin acordar quién lo asume"})`:""}.`);
+  return out;
+}
+
+async function tabHoja(p, panel){
+  const [rc, ra, rl, rd, ri, rp] = await Promise.all([
+    sb.rpc("cierre_proyecto",{ pid:p.id }),
+    sb.from("avisos").select("*").eq("proyecto_id",p.id).not("codigo","like","%-OLD").order("eur_riesgo",{ascending:false}),
+    sb.from("lineas").select("*").eq("proyecto_id",p.id),
+    sb.from("documentos").select("*").eq("proyecto_id",p.id),
+    sb.from("incidencias").select("*").eq("proyecto_id",p.id).in("estado",["abierta","aprobada"]).order("importe_est",{ascending:false}),
+    sb.from("planes").select("*").eq("basado_en",p.id).order("creado",{ascending:false}).limit(1) ]);
+  const err = [rc,ra,rl,rd,ri,rp].find(x=>x.error); if(err) return panel.innerHTML=`<div class="card err">${esc(err.error.message)}</div>`;
+  const c = rc.data, inc = ri.data||[], pl = rp.data?.[0];
+  const linea = Object.fromEntries((rl.data||[]).map(l=>[l.id,l])), docs = Object.fromEntries((rd.data||[]).map(d=>[d.id,d]));
+  let plan = null; if(pl){ const r = await sb.rpc("resumen_plan",{ plid:pl.id }); if(r.error) return panel.innerHTML=`<div class="card err">${esc(r.error.message)}</div>`; plan = r.data; }
+  const av = ra.data||[];
+  const conf = av.filter(a=>a.estado==="confirmado"), det = av.filter(a=>a.estado==="detectado"&&Number(a.eur_riesgo)>0), just = av.filter(a=>a.estado==="justificado"&&Number(a.eur_riesgo)>0);
+  const filas = [...conf,...det,...just];
+  const suma = conf.reduce((s,a)=>s+Number(a.eur_riesgo),0);
+  const notas = av.filter(a=>a.estado==="detectado"&&!(Number(a.eur_riesgo)>0)).length;
+  const demo = p.organizaciones?.es_demo;
+  const guardada = p.hoja||{};
+  const avisosAdmin = [
+    det.length ? `${det.length} aviso${det.length>1?"s":""} por revisar: saldrá${det.length>1?"n":""} como «Por revisar» y no cuenta${det.length>1?"n":""}. Lo normal es confirmarlos o descartarlos antes de enviar.` : "",
+    notas ? `${notas} orientativo${notas>1?"s":""} sin decidir: no sale${notas>1?"n":""} en la hoja.` : "",
+    pl ? "" : "Todavía no hay plan: la hoja saldrá sin «Lo que te va a quedar». Genéralo en la pestaña Plan.",
+    (!demo && !p.organizaciones?.nda_firmado) ? "Esta organización no tiene el NDA firmado." : "" ].filter(Boolean);
+  const EST = {confirmado:"Confirmado",detectado:"Por revisar",justificado:"Justificado"};
+  const fila = a => { const l = linea[a.linea_id]||{}; const d = docs[l.documento_id]; const dup = a.codigo==="D03";
+    return `<tr><td><b>${esc(l.descripcion||a.titulo)}</b><span class="h-s">${dup?"Aparece en más de un documento: contada dos veces":`Pagado a ${num(l.precio_unit)} ${esc(U_HOJA(l.unidad))} · referencia ${num(refDe(a,l))} ${esc(U_HOJA(l.unidad))}`}${d?.numero?` · <span class="h-nw">${esc(d.numero)}</span>`:""}</span>${a.estado==="justificado"&&a.justificacion?`<span class="h-s">Motivo: ${esc(a.justificacion)}</span>`:""}</td><td>${EST[a.estado]}</td><td class="h-n">${a.estado==="confirmado"?"":"("}+${eurH(a.eur_riesgo)}${a.estado==="confirmado"?"":")"}</td></tr>`; };
+  panel.innerHTML = `<div class="card noprint" style="margin-bottom:14px"><h2>Hoja para el cliente</h2>
+    <p class="msg">Escribe los puntos, guarda y pulsa «Guardar como PDF». En la ventana de impresión elige «Guardar como PDF», tamaño A4 y sin encabezados ni pies.</p>
+    ${avisosAdmin.map(t=>`<p class="msg mid">${esc(t)}</p>`).join("")}
+    <div class="frm"><label>Comentario tuyo para el cliente (opcional)<textarea id="h-com" rows="3" maxlength="1200">${esc(guardada.comentario||"")}</textarea></label>
+    <label>Qué dejar por escrito antes de firmar (un punto por línea)<textarea id="h-pun" rows="7" maxlength="4000">${esc(guardada.puntos||"")}</textarea></label></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="h-prop">Proponer puntos con los datos</button><button class="btn" id="h-save">Guardar</button><button class="btn pri" id="h-pdf">Guardar como PDF</button></div><div class="msg" id="h-msg" role="status"></div></div>
+  <article class="hoja" id="hoja" aria-label="Vista previa de la hoja">
+    <header class="h-cab"><div><p class="h-marca">Brain Streaming</p><p class="h-tipo">Hoja de revisión</p></div><p class="h-fecha">${new Date().toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})}</p></header>
+    ${demo?`<p class="h-demo">Ejemplo con datos ficticios. Ninguna cifra corresponde a un cliente real.</p>`:""}
+    <h2 class="h-t">${esc(p.nombre)}</h2>
+    <p class="h-s">${esc(p.organizaciones?.nombre||"")} · ${fecha(p.fecha_inicio)}${p.fecha_fin&&p.fecha_fin!==p.fecha_inicio?" a "+fecha(p.fecha_fin):""} · ${(rd.data||[]).length} documentos y ${(rl.data||[]).length} líneas revisadas</p>
+    <section><h3>Lo que te quedó</h3>
+      <div class="h-kpis"><div><span>Entró</span><b>${eurH(c.ingresos)}</b></div><div><span>Salió</span><b>${eurH(c.costes)}</b></div><div class="on"><span>Quedó</span><b>${eurH(c.resultado)}</b></div><div><span>Por encima de la referencia</span><b>${eurH(suma)}</b></div></div>
+      <p>${suma>0?`Con esas partidas a precio de referencia y sin repetir ninguna, habrían quedado <b>${eurH(Number(c.resultado)+suma)}</b>.`:"No hay ninguna partida confirmada por encima de la referencia."}</p>
+      <p id="h-vcom"></p></section>
+    <section><h3>Partidas por encima de la referencia</h3>${filas.length?`<table><thead><tr><th>Partida</th><th>Estado</th><th class="h-n">Diferencia</th></tr></thead><tbody>${filas.map(fila).join("")}</tbody></table><p class="h-s">Solo cuenta lo confirmado; lo que va entre paréntesis no suma.</p>`:`<p>Ninguna.</p>`}</section>
+    ${inc.length?`<section><h3>Lo que no estaba en el presupuesto</h3><table><thead><tr><th>Qué pasó</th><th>Quién lo paga</th><th class="h-n">Estimado</th></tr></thead><tbody>${inc.map(i=>`<tr><td><b>${esc(i.titulo)}</b>${i.detalle?`<span class="h-s">${esc(i.detalle)}</span>`:""}</td><td>${esc(ASUME_HOJA[i.asume]||"")}</td><td class="h-n">${eurH(i.importe_est)}</td></tr>`).join("")}</tbody></table></section>`:""}
+    ${plan?`<section><h3>Lo que te va a quedar del siguiente</h3><table><tbody><tr><td>Ingresos previstos (los del último evento)</td><td class="h-n">${eurH(plan.ingresos_previstos)}</td></tr><tr><td>Costes, a precio de referencia donde se ha confirmado</td><td class="h-n">−${eurH(plan.costes_previstos)}</td></tr><tr><td>Colchón de imprevistos (${pct(plan.colchon_pct)})</td><td class="h-n">−${eurH(plan.colchon_eur)}</td></tr><tr class="h-tot"><td>Previsión</td><td class="h-n">${eurH(plan.resultado_previsto)}</td></tr></tbody></table><p class="h-s">Las previsiones son estimaciones, no garantías.</p></section>`:""}
+    <section id="h-spun"><h3>Qué dejar por escrito antes de firmar</h3><ol id="h-vpun"></ol></section>
+    <footer><p>Revisado por Diego Mato, con más de 20 años en la producción técnica de eventos en directo · diego@brainstreaming.es · brainstreaming.tech</p><p>Compara tus documentos con los precios de referencia de Brain Streaming. No es contabilidad ni sustituye a la gestoría. Documento confidencial.</p></footer>
+  </article>`;
+  const com = $("#h-com"), pun = $("#h-pun"), msg = t=>{ $("#h-msg").textContent=t; };
+  const puntos = ()=> pun.value.split("\n").map(x=>x.replace(/^\s*(?:[-•·]|\d+[.)])\s+/,"").trim()).filter(Boolean);
+  const ver = ()=>{ $("#h-vcom").textContent = com.value.trim(); $("#h-vcom").hidden = !com.value.trim(); const ps=puntos(); $("#h-vpun").innerHTML = ps.map(x=>`<li>${entero(esc(x))}</li>`).join(""); $("#h-spun").hidden = !ps.length; };
+  com.oninput = pun.oninput = ()=>{ ver(); msg("Cambios sin guardar."); }; ver();
+  $("#h-prop").onclick = ()=>{ const ya=puntos(); const nuevos=proponerPuntos(conf,inc,linea,docs).filter(x=>!ya.includes(x)); pun.value=[...ya,...nuevos].join("\n"); ver(); msg(nuevos.length?`${nuevos.length} puntos propuestos: repásalos y guarda.`:"No hay puntos nuevos que proponer."); };
+  const guardar = async ()=>{ const hoja={ comentario:com.value.trim(), puntos:pun.value.trim() }; const { data, error } = await sb.from("proyectos").update({ hoja }).eq("id",p.id).select("id"); if(error||!data?.length){ msg("No se ha guardado: "+(error?.message||"sin permiso")); return false; } p.hoja=hoja; msg("Guardado."); return true; };
+  $("#h-save").onclick = guardar;
+  $("#h-pdf").onclick = async ()=>{ if(!await guardar()) return; const t=document.title; document.title = `Hoja de revision - ${p.nombre}`.replace(/[^\p{L}\p{N} ._-]/gu,"").trim(); window.print(); document.title=t; };
 }
 
 async function tabLineas(p, panel, admin){
