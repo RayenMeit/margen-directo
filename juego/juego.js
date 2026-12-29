@@ -440,10 +440,10 @@ function pintaTarjeta(creia,real,rango,pct,grid){const k=document.createElement(
  x.fillStyle='#1B0A26';x.fillRect(0,0,1200,1200);
  x.drawImage(cv,120,90,1200,620,0,0,1200,620);
  x.fillStyle='#662181';x.fillRect(0,620,1200,12);
- par(34,660,640,250,'#00E6AC');f(pct+' %',104,876,'700 190px "JetBrains Mono",monospace','#2A0F3A');
+ par(34,660,640,250,'#00E6AC');{const P0=pct+' %';x.font='700 190px "JetBrains Mono",monospace';const w1=x.measureText(P0).width,px=Math.min(190,Math.floor(190*(616-104)/w1));f(P0,104,876,'700 '+px+'px "JetBrains Mono",monospace','#2A0F3A')}
  par(716,668,440,72,'#662181');{const T0=dep[1].toUpperCase();x.font='600 40px Poppins,sans-serif';const w0=x.measureText(T0).width,px=Math.min(40,Math.floor(40*(1156-766-34)/w0));f(T0,766,722-(40-px)/2,'600 '+px+'px Poppins,sans-serif','#F4EEF7')}
  f('de lo que se',716,800,'400 44px Poppins,sans-serif','#DCCFE6');f('podía ganar',716,856,'400 44px Poppins,sans-serif','#DCCFE6');if(grid){const[a,b]=grid.split(' · ');x.textBaseline='alphabetic';const fila=(t,py)=>{if(!t)return;let px=38;x.font=px+'px sans-serif';const w=x.measureText(t).width;if(w>1156-736)px=Math.floor(px*(1156-736)/w);f(t,736,py,px+'px sans-serif','#F4EEF7')};fila(a,914);fila(b,956)}
- f(rango,60,986,'300 62px Aleo,Georgia,serif','#F4EEF7');
+ {x.font='300 62px Aleo,Georgia,serif';const w2=x.measureText(rango).width,px=Math.min(62,Math.floor(62*(690-60)/w2));f(rango,60,986,'300 '+px+'px Aleo,Georgia,serif','#F4EEF7')}
  x.fillStyle='#2A1139';x.fillRect(60,1010,520,100);x.fillStyle='#00E6AC';x.fillRect(620,1010,520,100);
  f('Creía que me quedaban',80,1044,'400 26px Poppins,sans-serif','#DCCFE6');f(eur(creia),80,1094,'700 48px "JetBrains Mono",monospace','#F4EEF7');
  f('Me quedaron',640,1044,'600 26px Poppins,sans-serif','#2A0F3A');f(eur(real),640,1094,'700 48px "JetBrains Mono",monospace','#2A0F3A');
