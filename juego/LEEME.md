@@ -18,6 +18,13 @@ Ruta pública: `https://app.brainstreaming.tech/juego/` (noindex). Versión de p
 - Lo que llega por la URL (`ed`, `reto`, `dep`, `yo`, `utm_source`) se valida: número entero de hasta 7 cifras y dentro de rango, valor de una lista cerrada o `[A-Za-z0-9_-]{1,40}`. Nada se pinta sin pasar por ahí.
 - Sin aceptar cookies no hay ninguna petición fuera de `app.brainstreaming.tech`.
 
+## Fluidez del canvas
+
+- Pantallas de menos de 700 px: el canvas se pinta a la resolución a la que se ve (como mucho 2 píxeles por píxel CSS). El dibujo sigue en coordenadas de 1440 × 940; solo cambia la escala `S`. La imagen para compartir se pinta siempre a 1440 × 940.
+- Con la cámara y la luz quietas, el fondo (cielo, montañas, suelo, carretera, árboles del fondo) se guarda en tres lienzos aparte y se reutiliza. Se rehace al moverse la cámara, cambiar la noche, el día o el tamaño. Las estrellas, la noria y todo lo que se mueve siguen pintándose en cada fotograma.
+- Si la pestaña o el canvas no se ven no se pinta; solo avanza el estado (aterrizajes, partículas, cámara).
+- Medición y comprobación de equivalencia (misma imagen con y sin capas): en el informe del PR.
+
 ## Analítica (GA4 con consentimiento, `/demo/analitica.js`)
 
 `juego_inicio {departamento}` · `juego_fin {departamento, pct, avisos}` · `juego_compartir {canal: copiar|whatsapp|imagen}` · `juego_calculadora {}` · `juego_cta {destino: revision|demo}` · `juego_lead {departamento}`.
