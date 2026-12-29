@@ -117,3 +117,4 @@ form .chk{min-height:44px;padding:8px 0}
 /* Movimiento reducido: todo fijo */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}.card:hover,.card:focus-visible{transform:none}}
 form input:not([type=checkbox]){min-height:44px}
+#toast.ley .btn{margin:14px 0 0}

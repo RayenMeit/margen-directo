@@ -221,7 +221,7 @@ function pantalla(z,luz){const W=255,H=142,[a,b]=P(3.45,.5,z+190);g.save();g.tra
  else if(foco&&!foco.todo&&en('led')){g.strokeStyle='#00E6AC';g.lineWidth=5;g.strokeRect(-9,-9,W+18,H+18)}
  g.restore()}
 /* Cámaras de realización (dos, delante de la mesa de control). Se resaltan con el departamento de vídeo. */
-const camara=(x,y)=>[x+y,()=>{atenua=en('cam')?0:.5;const[a,b]=P(x,y),[,c]=P(x,y,46);g.strokeStyle=cc('#B6A3C4');g.lineWidth=3;g.beginPath();g.moveTo(a-15,b+7);g.lineTo(a,c);g.moveTo(a+15,b+7);g.lineTo(a,c);g.moveTo(a,b+11);g.lineTo(a,c);g.stroke();
+const camara=(x,y)=>[x+y,()=>{if(!show&&!(foco&&foco.cam))return;atenua=en('cam')?0:.5;const[a,b]=P(x,y),[,c]=P(x,y,46);g.strokeStyle=cc('#B6A3C4');g.lineWidth=3;g.beginPath();g.moveTo(a-15,b+7);g.lineTo(a,c);g.moveTo(a+15,b+7);g.lineTo(a,c);g.moveTo(a,b+11);g.lineTo(a,c);g.stroke();
  box(x-.22,y-.18,.44,.36,46,16,DARK);box(x-.1,y-.52,.2,.36,49,10,INK);const[d,e]=P(x+.2,y-.18,60);g.fillStyle=cc(show&&dark<.3?'#922181':'#4A2360');g.fillRect(d-3,e-3,6,6);person(x+.62,y+.1,'#F4EEF7');atenua=0}];
 /* Huellas en el suelo del foco del departamento (siempre visibles, también antes de montar nada). */
 function huellas(){if(!foco||show)return;g.save();g.strokeStyle='#00E6AC';g.fillStyle='#00E6AC';g.lineWidth=4;g.setLineDash([16,10]);
@@ -333,7 +333,7 @@ const fl=(s,i,c)=>floats.push({s,z:ZONE[i],t:T(),c});
 function hud(){$('lv').innerHTML=DB.map((_,k)=>`<i class="${res[k]||''}"></i>`).join('');$('caja').textContent=eur(shown)}
 const dots=()=>`<span class="calls">Llamadas${[0,1,2].map(k=>`<i class="${k<calls?'on':''}"></i>`).join('')}</span>`;
 function prep(){const tr=TRACK[dep[0]];foco=FOCOS[dep[0]];ING=tr.ing;FIJO=tr.fijo;DB=tr.d;const r=rng(ed*7+DEPS.findIndex(d=>d===dep));R=DB.map(d=>({t:d.t,ico:d.ico,ref:d.ref,...d.v[r()*d.v.length|0]}));order=R.map(()=>{const a=[0,1,2];for(let i=2;i;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a});M=DEPS.map(d=>d[0]).filter(k=>k!==dep[0]).map(k=>({k,...MIS[k][r()*2|0]}));const e=[...EVS[dep[0]]];evs=[];for(let i=0;i<3;i++)evs.push(e.splice(r()*e.length|0,1)[0])}
-function inicio(){run++;foco=null;lvl=0;pick=[];paid=[];res=[];placed=[];show=0;night=0;floats=[];flash=-1;calls=3;asked={};play=false;dark=0;truck=null;sel=-1;mis=[];dia=1;leyes=0;look(null);$('toast').style.display='none';$('toast').className='';$('cl').textContent='Caja prevista';$('caja').className='m';if(dep){prep();shown=target=ING-FIJO}else{shown=target=0}hud();$('caja').textContent=dep?eur(shown):'—';
+function inicio(){run++;avisoOk=null;foco=null;lvl=0;pick=[];paid=[];res=[];placed=[];show=0;night=0;floats=[];flash=-1;calls=3;asked={};play=false;dark=0;truck=null;sel=-1;mis=[];dia=1;leyes=0;look(null);$('toast').style.display='none';$('toast').className='';$('cl').textContent='Caja prevista';$('caja').className='m';if(dep){prep();shown=target=ING-FIJO}else{shown=target=0}hud();$('caja').textContent=dep?eur(shown):'—';
  $('panel').innerHTML=`<div class="row"><span class="tag">El juego · 3 minutos</span><span class="calls">Edición #${ed}${ed!==edHoy?' (pasada)':''}</span></div><h1 class="t1">Lo que te queda</h1>${reto?`<div class="reto">${retoDep?retoDep[1]:'Alguien'} te reta: consiguió el ${reto} % de lo posible. Supéralo.</div>`:''}<p>Un festival de tres días en Galicia, ${AFORO} personas al día. Cada departamento juega su propia partida: seis decisiones, tres llamadas para leer la letra pequeña, tres noches de show. Si rompes una norma, te enteras en el acto. Y los otros departamentos te harán preguntas.</p><p class="mt10"><b>¿De qué eres?</b></p><div class="deps">${DEPS.map(d=>`<button class="dep" data-d="${d[0]}"><span>${d[2]}</span>${d[1]}</button>`).join('')}</div><p class="note">Festival, proveedores y cifras son ficticios y no son tarifas de mercado. Las normas citadas son reales, resumidas para el juego: no es asesoramiento legal.</p>`;
  document.querySelectorAll('.dep').forEach(b=>b.onclick=()=>{dep=DEPS.find(d=>d[0]===b.dataset.d);prep();shown=target=ING-FIJO;hud();beep(660,.08,'triangle');$('panel').innerHTML=`<h1 class="sr">Lo que te queda</h1><span class="tag">${dep[2]} ${TRACK[dep[0]].rol}</span><h2 class="m8">${eur(ING-FIJO)} para seis decisiones.</h2><p>${TRACK[dep[0]].intro}</p><p class="mt8">Cada opción dice lo que incluye; lo que no, está en la letra pequeña. Solo tienes tres llamadas.</p><button class="btn" id="go0">Empezar</button>`;$('go0').onclick=nivel})}
 function nivel(){play=true;sel=-1;const r=R[lvl];look(lvl,1.12);if(lvl===0)ev('juego_inicio',{departamento:dep[0]});
@@ -344,13 +344,16 @@ function pintar(){const r=R[lvl];$('cards').innerHTML=order[lvl].map((k,n)=>{con
  $('acts').innerHTML=o?`<button class="btn" id="go">${dep[0]==="produccion"?"Contratar a "+o.n:"Elegir: "+o.n}</button><button class="btn s" id="call" ${calls&&!a?'':'disabled'}>${a?'Ya lo has preguntado':calls?`Llamar y preguntar qué no incluye (${calls})`:'Sin llamadas'}</button>`:`<span class="calls">Teclas 1, 2 y 3 para elegir. Enter para contratar.</span>`;
  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{sel=+b.dataset.k;beep(520,.05,'triangle',.04);pintar()});
  if(o){$('go').onclick=()=>elige(sel);$('call').onclick=()=>{if(!calls||a)return;calls--;asked[lvl+'-'+sel]=1;beep(950,.07,'sine',.08);beep(950,.07,'sine',.08,.14);pintar()}}}
+let avisoOk=null;
 function elige(k){const i=lvl,o=R[i].o[k];pick[i]=k;play=false;document.querySelectorAll('#panel button').forEach(b=>b.disabled=true);
  truck={t:T(),c:[DARK,PUR,MINT,WHITE,PUR,DARK][i]};placed.push({i,t:T(),s:o.ley||o.ex?-1:1});fl('−'+eur(o.p),i,'#00E6AC');target-=o.p;beep(330,.07);beep(494,.1,'square',.05,.08);
  const me=run;
  if(o.ley){res[i]='no';leyes++;setTimeout(()=>{if(me!==run)return;flash=i;shake=22;dark=1.6;freeze=T()+110;look(i,1.4);dust(ZONE[i],'#922181',30);beep(160,.5,'sawtooth',.12,0,60);beep(120,.5,'sawtooth',.1,.25,50);
    paid[i]=o.ley.c;target-=o.ley.c;$('caja').className='m bad';fl('−'+eur(o.ley.c),i,'#F4EEF7');
-   $('toast').className='ley';$('toast').innerHTML=`<b>⚠ Aviso de normativa · ${o.ley.ref}</b><div class="ley-t">${o.ley.txt}</div><div class="ley-t"><strong>${o.ley.por}</strong> −${eur(o.ley.c)}.</div><div class="ley-t">Primera factura, antes de abrir. El proveedor no la paga: la pagas tú.</div>`;$('toast').style.display='block';
-   setTimeout(()=>{if(me!==run)return;$('toast').style.display='none';$('toast').className='';$('caja').className='m';flash=-1;siguiente()},still?300:4200)},still?50:900)}
+   $('toast').className='ley';$('toast').innerHTML=`<b>⚠ Aviso de normativa · ${o.ley.ref}</b><div class="ley-t">${o.ley.txt}</div><div class="ley-t"><strong>${o.ley.por}</strong> −${eur(o.ley.c)}.</div><div class="ley-t">Primera factura, antes de abrir. El proveedor no la paga: la pagas tú.</div><button class="btn" id="ley-ok">Entendido</button>`;$('toast').style.display='block';
+   /* El aviso no se cierra solo: el juego avanza al pulsar «Entendido» (o Intro/Espacio con el foco ahí), una sola vez. */
+   const ok=$('ley-ok');avisoOk=()=>{if(!avisoOk||me!==run){avisoOk=null;return}avisoOk=null;$('toast').style.display='none';$('toast').className='';$('toast').innerHTML='';$('caja').className='m';flash=-1;siguiente();$('panel').scrollIntoView({block:'start',behavior:still?'auto':'smooth'})};
+   ok.onclick=()=>avisoOk&&avisoOk();$('toast').scrollIntoView({block:'start',behavior:still?'auto':'smooth'});ok.focus({preventScroll:true})},still?50:900)}
  else{res[i]=o.ex||o.por.startsWith('Sin extras, pero')?'ex':'ok';hud();setTimeout(()=>me===run&&siguiente(),still?50:1050)}
  hud()}
 function siguiente(){lvl++;hud();if(lvl===2||lvl===4||lvl===6)return mision((lvl/2|0)-1);if(lvl<6)nivel();else listo()}
@@ -438,8 +441,8 @@ function pintaTarjeta(creia,real,rango,pct,grid){const k=document.createElement(
  x.drawImage(cv,120,90,1200,620,0,0,1200,620);
  x.fillStyle='#662181';x.fillRect(0,620,1200,12);
  par(34,660,640,250,'#00E6AC');f(pct+' %',104,876,'700 190px "JetBrains Mono",monospace','#2A0F3A');
- par(716,668,440,72,'#662181');f(dep[1].toUpperCase(),766,722,'600 40px Poppins,sans-serif','#F4EEF7');
- f('de lo que se',716,800,'400 44px Poppins,sans-serif','#DCCFE6');f('podía ganar',716,856,'400 44px Poppins,sans-serif','#DCCFE6');if(grid)f(grid,716,912,'40px sans-serif','#F4EEF7');
+ par(716,668,440,72,'#662181');{const T0=dep[1].toUpperCase();x.font='600 40px Poppins,sans-serif';const w0=x.measureText(T0).width,px=Math.min(40,Math.floor(40*(1156-766-34)/w0));f(T0,766,722-(40-px)/2,'600 '+px+'px Poppins,sans-serif','#F4EEF7')}
+ f('de lo que se',716,800,'400 44px Poppins,sans-serif','#DCCFE6');f('podía ganar',716,856,'400 44px Poppins,sans-serif','#DCCFE6');if(grid){const[a,b]=grid.split(' · ');x.textBaseline='alphabetic';const fila=(t,py)=>{if(!t)return;let px=38;x.font=px+'px sans-serif';const w=x.measureText(t).width;if(w>1156-736)px=Math.floor(px*(1156-736)/w);f(t,736,py,px+'px sans-serif','#F4EEF7')};fila(a,914);fila(b,956)}
  f(rango,60,986,'300 62px Aleo,Georgia,serif','#F4EEF7');
  x.fillStyle='#2A1139';x.fillRect(60,1010,520,100);x.fillStyle='#00E6AC';x.fillRect(620,1010,520,100);
  f('Creía que me quedaban',80,1044,'400 26px Poppins,sans-serif','#DCCFE6');f(eur(creia),80,1094,'700 48px "JetBrains Mono",monospace','#F4EEF7');
@@ -447,7 +450,7 @@ function pintaTarjeta(creia,real,rango,pct,grid){const k=document.createElement(
  logo(x,60,1132,300);f('Lo que te queda · brainstreaming.tech',1140,1150,'600 25px Poppins,sans-serif','#00E6AC','right');f('Edición #'+ed+' · juego con cifras ficticias',1140,1182,'400 22px Poppins,sans-serif','#B6A3C4','right');return k}
 function tarjeta(creia,real,rango,pct,grid){const capasAntes=capasOn;capasOn=false;fit(true);draw(T());const k=pintaTarjeta(creia,real,rango,pct,grid);fit();capasOn=capasAntes;
  const a=document.createElement('a');a.download='lo-que-te-queda.png';a.href=k.toDataURL();a.click()}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.repeat)return;if(hitCb&&(e.key===' '||e.key==='Enter')){e.preventDefault();hitCb();return}const c=document.querySelectorAll('.card:not(:disabled)');if(c.length&&c[e.key-1]){c[e.key-1].click();return}if(e.key==='Enter'&&$('go'))$('go').click();const o=document.querySelectorAll('.mis .opt:not(:disabled)');if(o[e.key-1])o[e.key-1].click()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.repeat)return;if(avisoOk){if(e.key==='Enter'||e.key===' '){e.preventDefault();avisoOk()}return}if(hitCb&&(e.key===' '||e.key==='Enter')){e.preventDefault();hitCb();return}const c=document.querySelectorAll('.card:not(:disabled)');if(c.length&&c[e.key-1]){c[e.key-1].click();return}if(e.key==='Enter'&&$('go'))$('go').click();const o=document.querySelectorAll('.mis .opt:not(:disabled)');if(o[e.key-1])o[e.key-1].click()});
 fit();
 if('ResizeObserver' in window)new ResizeObserver(()=>{const w=cv.width;fit();if(cv.width!==w)draw(T())}).observe(cv);
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{visible=es[es.length-1].isIntersecting}).observe(cv);
