@@ -25,7 +25,7 @@ const lineaPorId = Object.fromEntries(data.lineas_compra.map((l) => [l.id, l]));
 const docPorRef = Object.fromEntries(data.documentos.map((d) => [d.ref, d]));
 const $ = (sel) => document.querySelector(sel);
 const al = (cts) => Math.round(cts / 100) * 100;                 // al euro (solo lo que se ve)
-// Espacio de no separación entre cifra y unidad («216 h», «18 jornadas», «2 grupos», «3 días», «2.268 €»): no se parten.
+// Espacio de no separación entre cifra y unidad («216 h», «18 jornadas», «2 grupos», «3 días», «5.940 €»): no se parten.
 const nb = (txt) => String(txt).replace(/(\d) (?=(?:h|jornadas?|grupos?|días?|€|ud|viajes?|m²)(?![A-Za-zÀ-ÿ]))/g, '$1\u00A0');
 const euros = (cts) => nb(L.fmt(al(cts)));
 const fecha = (iso) => iso.split('-').reverse().join('/');
@@ -177,7 +177,7 @@ function fila(titulo, importe, detalle) {
 }
 
 // ── vista: lo que supera la referencia (ronda 4: tres avisos a la vista; el resto y el detalle, plegados) ──
-const A_LA_VISTA = ['A01', 'A02', 'A03'];   // A03 (justificado) se puede pasar a «Confirmar» para ver cambiar la franja
+const A_LA_VISTA = ['A01', 'A02', 'A06'];   // A06 (por revisar) se puede pasar a «Confirmar» para ver cambiar la franja
 const NOMBRE_CORTO = { SEGURIDAD: 'Vigilante', TECNICOS_AV: 'Técnicos de sonido y luz', CARPAS: 'Carpa backstage', ENERGIA: 'Grupo electrógeno', PERSONAL: 'Dirección de producción propia' };
 const TIPO_CORTO = { factura_recibida: 'Factura', presupuesto_proveedor: 'Presupuesto', liquidacion: 'Liquidación' };
 const docCorto = (ref, minus = false) => { const d = docPorRef[ref]; const t = TIPO_CORTO[d.tipo] || d.etiqueta || 'Documento'; return `${minus ? t.toLowerCase() : t} ${d.numero}`; };

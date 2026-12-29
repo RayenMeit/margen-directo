@@ -1,5 +1,5 @@
 // Genera demo/og.png (1200×630, imagen para compartir la demo) con Playwright.
-// Captura los dos primeros avisos de la vista «Lo que supera la referencia» (+2.268 € y +588 €) de la propia demo y los
+// Captura los dos primeros avisos de la vista «Lo que supera la referencia» (+972 € y +588 €) de la propia demo y los
 // compone con el titular. Diseño plano: sin degradados, sombras ni esquinas redondeadas.
 //   npm install            (en demo/, instala playwright como devDependency; si ya lo tienes global, no hace falta)
 //   node demo/tools/generar-og.mjs
@@ -38,7 +38,7 @@ try {
   await pag.evaluate(() => document.fonts.ready);
   const cajas = await pag.$$eval('li.aviso', (els) => els.slice(0, 2).map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + scrollY, w: r.width, h: r.height }; }));
   const textos = await pag.$$eval('li.aviso .aviso-eur', (els) => els.slice(0, 2).map((e) => e.textContent.trim().replace(/\u00A0/g, ' ')));
-  if (textos.join('|') !== '+2.268 €|+588 €') throw new Error('los dos primeros avisos ya no son +2.268 € y +588 €: ' + textos.join(' | '));
+  if (textos.join('|') !== '+972 €|+588 €') throw new Error('los dos primeros avisos ya no son +972 € y +588 €: ' + textos.join(' | '));
   const clip = { x: 0, y: cajas[0].y, width: 560, height: cajas[1].y + cajas[1].h - cajas[0].y };
   const captura = await pag.screenshot({ clip, fullPage: true });
   await ctx.close();

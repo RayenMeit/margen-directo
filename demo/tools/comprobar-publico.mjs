@@ -6,7 +6,7 @@
 //  4. Hay llamadas de red, cookies, almacenamiento local o analítica fuera de analitica.js (GA4 solo tras el consentimiento);
 //     falta la CSP o el noindex; aparece un dominio externo que no sea el permitido; falla la vista previa (og).
 //  5. data.js no es exactamente data.json.
-//  6. La rama toca algún archivo fuera de demo/.
+//  6. La rama toca algún archivo fuera de demo/ (salvo las tarjetas con capturas de la demo, li/D1.jpg a li/D4.jpg).
 //     (cookies/index.html, la política propia de la demo, entra en todas las barridas; solo ahí se admiten los dos enlaces al aviso legal y a la privacidad)
 //  7. La demo pesa 300 KB o más sin contar las fuentes y og.png; og.png no es de 1200×630 o pesa 300 KB o más.
 //   node demo/tools/comprobar-publico.mjs [<ruta-al-archivo-de-origen.json>]
@@ -232,7 +232,7 @@ try {
   const base = execFileSync('git', ['-C', REPO, 'merge-base', 'HEAD', 'origin/main'], { encoding: 'utf8' }).trim();
   const cambiados = execFileSync('git', ['-C', REPO, 'diff', '--name-only', base], { encoding: 'utf8' }).split('\n')
     .concat(execFileSync('git', ['-C', REPO, 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n')).filter(Boolean);
-  const fuera = [...new Set(cambiados)].filter((f) => !f.startsWith('demo/'));
+  const fuera = [...new Set(cambiados)].filter((f) => !f.startsWith('demo/') && !/^li\/D[1-4]\.jpg$/.test(f));
   fuera.length ? fuera.forEach((f) => mal(`archivo fuera de demo/: ${f}`)) : ok(`ningún archivo fuera de demo/ respecto a main (${base.slice(0, 7)})`);
 } catch (e) { mal('no se pudo comparar con origin/main: ' + e.message); }
 

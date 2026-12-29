@@ -427,13 +427,13 @@
       "linea": "L06",
       "doc": "D4",
       "estado_inicial": "confirmado",
-      "severidad": "alta",
-      "eur": 2268,
+      "severidad": "media",
+      "eur": 972,
       "pagado": "27,50 €/h",
-      "desviacion_pct": 62,
-      "n_precios": 3,
-      "titulo": "Vigilante de seguridad a 27,50 €/h: un 62 % por encima de la referencia",
-      "referencia_aprox": "≈ 17 €/h"
+      "desviacion_pct": 20,
+      "n_precios": 14,
+      "titulo": "Vigilante de seguridad a 27,50 €/h: un 20 % por encima de la referencia",
+      "referencia_aprox": "≈ 23 €/h"
     },
     {
       "id": "A02",
@@ -446,20 +446,6 @@
       "titulo": "«Grupo electrógeno 100 kVA insonorizado» aparece en 2 documentos",
       "detalle": "El presupuesto P-2026-041 ya incluía 2 grupos × 3 días a 98 € y la factura F-2026-0288 vuelve a cobrar la misma partida. En los costes está contada dos veces: confirmar el aviso devuelve 588 € al resultado.",
       "linea_duplicada": "L07"
-    },
-    {
-      "id": "A03",
-      "codigo": "M01",
-      "linea": "L13",
-      "doc": "D3",
-      "estado_inicial": "justificado",
-      "severidad": "alta",
-      "eur": 607.5,
-      "pagado": "9,50 €/m²",
-      "desviacion_pct": 27,
-      "n_precios": 16,
-      "titulo": "Carpa backstage y catering a 9,50 €/m²: un 27 % por encima de la referencia",
-      "referencia_aprox": "≈ 7,50 €/m²"
     },
     {
       "id": "A05",
