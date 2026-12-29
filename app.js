@@ -87,6 +87,7 @@ function foot(){ return `<p class="foot">Estimaciones a partir de los documentos
 
 async function renderProyecto(pid, tab){
   const admin = S.perfil?.rol==="admin";
+  if(!admin && (tab==="hoja" || tab==="cargar")) tab = "cierre"; // pestañas solo de administrador: sin permiso se cae en Cierre
   const { data:p, error } = await sb.from("proyectos").select("*, organizaciones(id,nombre,zona,es_demo,nda_firmado)").eq("id",pid).maybeSingle();
   if(error||!p) return showError(error?.message||"Proyecto no encontrado");
   const tabs = [["cierre","Cierre · lo que te quedó"],["plan","Plan · lo que te va a quedar"],["mes","Mes · avisos y sorpresas"],["lineas","Líneas y documentos"]];
@@ -312,14 +313,15 @@ function proponerPuntos(conf, inc, linea, docs){
 }
 
 async function tabHoja(p, panel){
-  const [rc, ra, rl, rd, ri, rp] = await Promise.all([
+  const [rc, ra, rl, rd, ri, rp, rh] = await Promise.all([
     sb.rpc("cierre_proyecto",{ pid:p.id }),
     sb.from("avisos").select("*").eq("proyecto_id",p.id).not("codigo","like","%-OLD").order("eur_riesgo",{ascending:false}),
     sb.from("lineas").select("*").eq("proyecto_id",p.id),
     sb.from("documentos").select("*").eq("proyecto_id",p.id),
     sb.from("incidencias").select("*").eq("proyecto_id",p.id).in("estado",["abierta","aprobada"]).order("importe_est",{ascending:false}),
-    sb.from("planes").select("*").eq("basado_en",p.id).order("creado",{ascending:false}).limit(1) ]);
-  const err = [rc,ra,rl,rd,ri,rp].find(x=>x.error); if(err) return panel.innerHTML=`<div class="card err">${esc(err.error.message)}</div>`;
+    sb.from("planes").select("*").eq("basado_en",p.id).order("creado",{ascending:false}).limit(1),
+    sb.from("hojas_revision").select("comentario,puntos").eq("proyecto_id",p.id).maybeSingle() ]);
+  const err = [rc,ra,rl,rd,ri,rp,rh].find(x=>x.error); if(err) return panel.innerHTML=`<div class="card err">${esc(err.error.message)}</div>`;
   const c = rc.data, inc = ri.data||[], pl = rp.data?.[0];
   const linea = Object.fromEntries((rl.data||[]).map(l=>[l.id,l])), docs = Object.fromEntries((rd.data||[]).map(d=>[d.id,d]));
   let plan = null; if(pl){ const r = await sb.rpc("resumen_plan",{ plid:pl.id }); if(r.error) return panel.innerHTML=`<div class="card err">${esc(r.error.message)}</div>`; plan = r.data; }
@@ -329,7 +331,7 @@ async function tabHoja(p, panel){
   const suma = conf.reduce((s,a)=>s+Number(a.eur_riesgo),0);
   const notas = av.filter(a=>a.estado==="detectado"&&!(Number(a.eur_riesgo)>0)).length;
   const demo = p.organizaciones?.es_demo;
-  const guardada = p.hoja||{};
+  const guardada = rh.data||{};
   const avisosAdmin = [
     det.length ? `${det.length} aviso${det.length>1?"s":""} por revisar: saldrá${det.length>1?"n":""} como «Por revisar» y no cuenta${det.length>1?"n":""}. Lo normal es confirmarlos o descartarlos antes de enviar.` : "",
     notas ? `${notas} orientativo${notas>1?"s":""} sin decidir: no sale${notas>1?"n":""} en la hoja.` : "",
@@ -364,7 +366,7 @@ async function tabHoja(p, panel){
   const ver = ()=>{ $("#h-vcom").textContent = com.value.trim(); $("#h-vcom").hidden = !com.value.trim(); const ps=puntos(); $("#h-vpun").innerHTML = ps.map(x=>`<li>${entero(esc(x))}</li>`).join(""); $("#h-spun").hidden = !ps.length; };
   com.oninput = pun.oninput = ()=>{ ver(); msg("Cambios sin guardar."); }; ver();
   $("#h-prop").onclick = ()=>{ const ya=puntos(); const nuevos=proponerPuntos(conf,inc,linea,docs).filter(x=>!ya.includes(x)); pun.value=[...ya,...nuevos].join("\n"); ver(); msg(nuevos.length?`${nuevos.length} puntos propuestos: repásalos y guarda.`:"No hay puntos nuevos que proponer."); };
-  const guardar = async ()=>{ const hoja={ comentario:com.value.trim(), puntos:pun.value.trim() }; const { data, error } = await sb.from("proyectos").update({ hoja }).eq("id",p.id).select("id"); if(error||!data?.length){ msg("No se ha guardado: "+(error?.message||"sin permiso")); return false; } p.hoja=hoja; msg("Guardado."); return true; };
+  const guardar = async ()=>{ const hoja={ comentario:com.value.trim(), puntos:pun.value.trim() }; const { data, error } = await sb.from("hojas_revision").upsert({ proyecto_id:p.id, comentario:hoja.comentario, puntos:hoja.puntos, actualizado:new Date().toISOString() }, { onConflict:"proyecto_id" }).select("proyecto_id"); if(error||!data?.length){ msg("No se ha guardado: "+(error?.message||"sin permiso")); return false; } msg("Guardado."); return true; };
   $("#h-save").onclick = guardar;
   $("#h-pdf").onclick = async ()=>{ if(!await guardar()) return; const t=document.title; document.title = `Hoja de revision - ${p.nombre}`.replace(/[^\p{L}\p{N} ._-]/gu,"").trim(); window.print(); document.title=t; };
 }

@@ -12,6 +12,6 @@ Interfaz de la aplicacion Margen Directo de Brain Streaming. Una sola pagina; lo
 
 ## Hoja para el cliente (29/12/2026)
 
-- Pestaña «Hoja para el cliente», solo para el administrador: vista previa en A4 y «Guardar como PDF» desde el navegador. Los textos se guardan en `proyectos.hoja` (`comentario`, `puntos`).
+- Pestaña «Hoja para el cliente», solo para el administrador: vista previa en A4 y «Guardar como PDF» desde el navegador. Los textos se guardan en `hojas_revision` (`comentario`, `puntos`), tabla solo de administrador (RLS). No guardes textos internos en `proyectos`: esa fila la lee el cliente.
 - Sale lo confirmado, lo que queda por revisar con importe y lo justificado. No salen los avisos orientativos, los descartados ni el origen de las referencias.
 - El origen de cada referencia está en `avisos_origen`, que solo lee el administrador (RLS). No lo muevas a `avisos`: esa tabla la lee el cliente.
