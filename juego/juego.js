@@ -28,15 +28,15 @@ const LEY={
  mip:{ref:'MI-IP 03 (RD 1427/1997)',txt:'Los depósitos de combustible llevan bandeja o cubeto de retención.'}};
 const L=(k,c,por)=>({...LEY[k],c,por});
 const TRACK={
-produccion:{rol:'Produces el festival',intro:`Montas un festival de tres días en Galicia, ${AFORO} personas al día. Ingresas 200.000 €; 110.000 € ya están comprometidos en artistas, permisos y promoción. Tienes 90.000 € para seis partidas y lo que sobre es tuyo.`,ing:200000,fijo:110000,d:[
+produccion:{rol:'Produces el festival',intro:`Montas un festival de tres días en Galicia, ${AFORO} personas al día. Ingresas 206.000 €; 110.000 € ya están comprometidos en artistas, permisos y promoción. Tienes 96.000 € para seis partidas y lo que sobre es tuyo.`,ing:206000,fijo:110000,d:[
 {t:'Escenario',ico:'🏗',ref:'Escenario Layher cubierto de 15 × 10 m: 3.450 € sin IVA por evento en un pliego municipal de 2025; partida de escenarios de un ciclo público de 10 conciertos en 2026: 28.738 € sin IVA.',v:[
  {q:`Escenario principal de 14 × 12 m con cubierta. Tres días de evento y uno de montaje.`,o:[
   {n:'Escenarios Atlántico',p:9800,inc:['Transporte, montaje y desmontaje','Proyecto técnico firmado y responsable de montaje','Plataforma elevadora'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
   {n:'Escenarios do Norte',p:8200,inc:['Montaje y desmontaje','Proyecto técnico firmado'],lp:'Transporte y plataforma elevadora aparte.',ex:2600,por:'El transporte de ida y vuelta y la plataforma llegaron en otra factura.'},
   {n:'Tarimas Express',p:6900,inc:['Montaje y desmontaje','Transporte'],lp:'Sin proyecto técnico ni responsable de montaje.',ex:0,por:'',ley:L('g40',3900,'Proyecto de urgencia y un día de retraso en el montaje.')}]},
  {q:`Escenario principal de 14 × 12 m. Se desmonta la última noche, al terminar.`,o:[
-  {n:'Escenarios Atlántico',p:9400,inc:['Desmontaje nocturno incluido','Proyecto técnico y responsable de montaje','Transporte'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Escenarios do Norte',p:8300,inc:['Proyecto técnico firmado','Transporte','Desmontaje en horario laboral'],lp:'Recargo nocturno no incluido.',ex:2400,por:'Desmontar de madrugada llevaba recargo nocturno de todo el equipo.'},
+  {n:'Escenarios do Norte',p:9400,inc:['Desmontaje nocturno incluido','Proyecto técnico y responsable de montaje','Transporte'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
+  {n:'Escenarios Atlántico',p:9900,inc:['Proyecto técnico firmado','Transporte','Desmontaje en horario laboral'],lp:'Recargo nocturno no incluido.',ex:2400,por:'Desmontar de madrugada llevaba recargo nocturno de todo el equipo.'},
   {n:'Tarimas Express',p:7100,inc:['Transporte','Montaje y desmontaje','Proyecto técnico'],lp:'El montaje lo dirige el conductor del camión.',ex:0,por:'',ley:L('g40',3300,'Inspección previa: parada hasta que llega un responsable de montaje acreditado.')}]}]},
 {t:'Sonido',ico:'🔊',ref:'Sonido e iluminación con técnicos de un ciclo municipal gallego de 11 conciertos en 2026: 113.031 € de presupuesto, unos 10.300 € por concierto.',v:[
  {q:`PA, monitores y técnicos para tres jornadas de 14 horas.`,o:[
@@ -44,8 +44,8 @@ produccion:{rol:'Produces el festival',intro:`Montas un festival de tres días e
   {n:'Audio Costa',p:13400,inc:[`Sistema para ${AFORO} personas`,'Técnicos en jornada de 10 h','Transporte'],lp:'Horas extra según convenio.',ex:3700,por:'Cuatro horas extra al día, tres días, cinco técnicos.'},
   {n:'Meseta Sound',p:11800,inc:[`Sistema para ${AFORO} personas`,'Técnicos a jornada completa de 14 h','Transporte'],lp:'Un solo turno los tres días.',ex:0,por:'',ley:L('et34',4800,'Inspección de Trabajo en la segunda jornada: relevo de urgencia y acta.')}]},
  {q:`PA para ${AFORO} personas y dos escenarios que alternan.`,o:[
-  {n:'Son Directo',p:14600,inc:['Dos sistemas completos','Dos turnos de técnicos','Transporte y dietas'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Audio Costa',p:12900,inc:['Dos sistemas completos','Técnicos locales','Transporte'],lp:'Mesa de monitores y su técnico no incluidos.',ex:2600,por:'Mesa de monitores y su técnico, en otra factura.'},
+  {n:'Audio Costa',p:14600,inc:['Dos sistemas completos','Dos turnos de técnicos','Transporte y dietas'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
+  {n:'Son Directo',p:12900,inc:['Dos sistemas completos','Técnicos locales','Transporte'],lp:'Mesa de monitores y su técnico no incluidos.',ex:2600,por:'Mesa de monitores y su técnico, en otra factura.'},
   {n:'Meseta Sound',p:10900,inc:['Un sistema que se mueve entre escenarios','Técnicos','Transporte'],lp:'Vienen de 600 km. Dietas y hotel según gasto.',ex:5400,por:'Hotel tres noches, dietas y kilometraje para ocho personas.'}]}]},
 {t:'Energía',ico:'⚡',ref:'Grupo de 200 kVA: 199 € al día sin gasóleo en tarifa de alquilador (2026); tres grupos de 120 kVA con depósito para 10 conciertos: 43.137 € sin IVA (ciclo público 2026); legalización de la instalación: 1.816 € sin IVA (pliego de 2025).',v:[
  {q:`Grupos electrógenos para escenario, barras y zona de público. Tres días.`,o:[
@@ -53,26 +53,26 @@ produccion:{rol:'Produces el festival',intro:`Montas un festival de tres días e
   {n:'Grupos Rápidos',p:6400,inc:['Grupo de 250 kVA','Cuadros y cableado'],lp:'Combustible según consumo.',ex:2400,por:'Tres días de gasóleo facturados al devolver el grupo.'},
   {n:'Potencia Low Cost',p:5200,inc:['Grupo de 250 kVA','Gasóleo incluido'],lp:'Cuadros sin diferencial de 30 mA y sin IP45.',ex:0,por:'',ley:L('bt34',3100,'El instalador autorizado no firma el certificado: cuadros nuevos de urgencia.')}]},
  {q:`Energía para todo el recinto. El Concello pide el certificado de baja tensión.`,o:[
-  {n:'Enerxía Eventos',p:7600,inc:['Grupos y respaldo','Certificado de instalación','Gasóleo incluido'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Grupos Rápidos',p:6600,inc:['Grupos','Certificado de instalación','Gasóleo incluido'],lp:'Depósito auxiliar de 2.000 litros sin bandeja de retención.',ex:0,por:'',ley:L('mip',1900,'Bandeja y cisterna de urgencia; el Concello retrasa la apertura.')},
+  {n:'Grupos Rápidos',p:7600,inc:['Grupos y respaldo','Certificado de instalación','Gasóleo incluido'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
+  {n:'Enerxía Eventos',p:6600,inc:['Grupos','Certificado de instalación','Gasóleo incluido'],lp:'Depósito auxiliar de 2.000 litros sin bandeja de retención.',ex:0,por:'',ley:L('mip',1900,'Bandeja y cisterna de urgencia; el Concello retrasa la apertura.')},
   {n:'Potencia Low Cost',p:5500,inc:['Grupos','Gasóleo incluido'],lp:'Certificado de baja tensión no incluido.',ex:3100,por:'Instalador autorizado de urgencia para firmar el certificado.'}]}]},
 {t:'Accesos y seguridad',ico:'🛡',ref:'Vigilante de seguridad: de 20,95 a 36,44 € la hora sin IVA en licitaciones de 2026; auxiliar de servicios: 14,81 € la hora. Convenio estatal de seguridad privada 2026-2030.',v:[
  {q:`Control de accesos y seguridad: ${AFORO} personas al día, con registro en puerta.`,o:[
   {n:'Vixía Seguridade',p:22800,inc:['Vigilantes en accesos y registro','Auxiliares en el resto de puestos','Dos turnos'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Control Norte',p:20400,inc:['Vigilantes en accesos','Auxiliares en el resto'],lp:'Un turno de 12 horas. El recinto abre 14.',ex:3600,por:'Dos horas más cada día para treinta personas.'},
+  {n:'Control Norte',p:23600,inc:['Vigilantes en accesos','Auxiliares en el resto'],lp:'Un turno de 12 horas. El recinto abre 14.',ex:3600,por:'Dos horas más cada día para treinta personas.'},
   {n:'Staff Fácil',p:16900,inc:['Auxiliares de control en todos los puestos','Dos turnos'],lp:'Ningún vigilante de seguridad habilitado.',ex:0,por:'',ley:L('seg32',6400,'La Policía para el registro en puerta: vigilantes de urgencia y dos horas de cola.')}]},
  {q:`Seguridad del recinto y de los escenarios. Aforo de ${AFORO}.`,o:[
-  {n:'Vixía Seguridade',p:21900,inc:['Vigilantes en puertas y foso','Auxiliares en información','Dos turnos'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Control Norte',p:19700,inc:['Vigilantes en puertas y foso','Auxiliares','Dos turnos'],lp:'Nocturnidad según convenio.',ex:3200,por:'La nocturnidad llegó en la factura.'},
+  {n:'Control Norte',p:21900,inc:['Vigilantes en puertas y foso','Auxiliares en información','Dos turnos'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
+  {n:'Vixía Seguridade',p:22600,inc:['Vigilantes en puertas y foso','Auxiliares','Dos turnos'],lp:'Nocturnidad según convenio.',ex:3200,por:'La nocturnidad llegó en la factura.'},
   {n:'Staff Fácil',p:17800,inc:['Vigilantes en puertas','Auxiliares','Dos turnos'],lp:'Auxiliares con uniforme tipo vigilante.',ex:0,por:'',ley:L('seg6',4600,'Acta de la inspección y cambio de uniformes a mitad de festival.')}]}]},
 {t:'Recinto y carpas',ico:'⛺',ref:'Carpa de 300 m² durante 7 días: 3.600 € sin IVA (12 €/m²) y valla antiavalancha: 16,80 € el metro por evento, en un pliego municipal de 2025; redacción de un plan de autoprotección de evento pequeño: 1.180–1.999 € sin IVA (contratos menores 2024-2026).',v:[
  {q:`Carpas de producción y camerinos, vallado y plan de autoprotección. Aforo de ${AFORO} al día.`,o:[
   {n:'Carpas Galicia',p:12400,inc:['600 m² de carpas con suelo','Vallado y pasillos de evacuación','Plan de autoprotección redactado y registrado'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Lonas Rápidas',p:10900,inc:['600 m² de carpas','Vallado','Plan de autoprotección'],lp:'Suelo y lastres aparte.',ex:2200,por:'Tarima y lastres, por metro, en la factura final.'},
+  {n:'Lonas Rápidas',p:13100,inc:['600 m² de carpas','Vallado','Plan de autoprotección'],lp:'Suelo y lastres aparte.',ex:2200,por:'Tarima y lastres, por metro, en la factura final.'},
   {n:'Monta e Marcha',p:8700,inc:['600 m² de carpas con suelo','Vallado'],lp:'Plan de autoprotección: «eso es cosa vuestra».',ex:0,por:'',ley:L('auto',4200,'Técnico de urgencia para redactar y registrar el plan; apertura con retraso.')}]},
  {q:`Recinto en un prado a las afueras: vallado, carpas y seguro.`,o:[
-  {n:'Carpas Galicia',p:11800,inc:['Carpas con suelo','Vallado y señalización','Seguro de responsabilidad civil del montaje'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Lonas Rápidas',p:10600,inc:['Carpas con suelo','Vallado','Seguro de responsabilidad civil'],lp:'Los días de montaje y recogida se cobran aparte.',ex:1800,por:'Dos días de montaje y uno de recogida, en la factura.'},
+  {n:'Lonas Rápidas',p:11800,inc:['Carpas con suelo','Vallado y señalización','Seguro de responsabilidad civil del montaje'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
+  {n:'Carpas Galicia',p:12500,inc:['Carpas con suelo','Vallado','Seguro de responsabilidad civil'],lp:'Los días de montaje y recogida se cobran aparte.',ex:1800,por:'Dos días de montaje y uno de recogida, en la factura.'},
   {n:'Monta e Marcha',p:9300,inc:['Carpas con suelo','Vallado'],lp:'Sin seguro de responsabilidad civil del montaje.',ex:0,por:'',ley:L('g8',2600,'Póliza de urgencia con recargo y la licencia en el aire hasta tenerla.')}]}]},
 {t:'Equipo técnico',ico:'🦺',ref:'Convenio de eventos, servicios y producciones culturales de Galicia 2026 (DOG 14/12/2026): hora ordinaria de 11,45 a 16,55 € según grupo; hora extra nocturna del grupo III: 20,36 €.',v:[
  {q:`Regiduría, carga y descarga y carretillas. Tres días y dos noches de cambios.`,o:[
@@ -80,10 +80,10 @@ produccion:{rol:'Produces el festival',intro:`Montas un festival de tres días e
   {n:'Mans do Norte',p:13400,inc:['Un turno largo','Regidor'],lp:'Horas extra según convenio.',ex:3200,por:'Horas extra tres días y un relevo que hubo que improvisar.'},
   {n:'Brazos Baratos',p:11200,inc:['Un turno','Carretilla incluida'],lp:'La carretilla la lleva quien esté libre.',ex:0,por:'',ley:L('rd1215',4500,'Carretillero acreditado de urgencia y parada de la descarga.')}]},
  {q:`Equipo de montaje y riggers para la cubierta.`,o:[
-  {n:'Crew Galicia',p:14900,inc:['Riggers con formación en altura','Dos turnos','Regidor'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
-  {n:'Mans do Norte',p:13100,inc:['Riggers','Un turno','Regidor'],lp:'Descansos entre jornadas no garantizados.',ex:0,por:'',ley:L('et34',2400,'Relevo de urgencia tras la primera noche.')},
+  {n:'Mans do Norte',p:14900,inc:['Riggers con formación en altura','Dos turnos','Regidor'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
+  {n:'Crew Galicia',p:13100,inc:['Riggers','Un turno','Regidor'],lp:'Descansos entre jornadas no garantizados.',ex:0,por:'',ley:L('et34',2400,'Relevo de urgencia tras la primera noche.')},
   {n:'Brazos Baratos',p:12000,inc:['Equipo de montaje','Dos turnos'],lp:'Sin arneses ni formación en altura.',ex:0,por:'',ley:L('rd2177',3300,'La inspección paraliza el montaje de la cubierta un día.')}]}]}]},
-sonido:{rol:'Llevas el sonido',intro:`Tu empresa de sonido cerró el festival por 48.000 €: tres días, ${AFORO} personas, cinco bandas al día. 24.000 € ya están comprometidos en material propio, nóminas y transporte. Te quedan 24.000 € para seis decisiones y lo que sobre es tu margen.`,ing:48000,fijo:24000,d:[
+sonido:{rol:'Llevas el sonido',intro:`Tu empresa de sonido cerró el festival por 52.000 €: tres días, ${AFORO} personas, cinco bandas al día. 24.000 € ya están comprometidos en material propio, nóminas y transporte. Te quedan 28.000 € para seis decisiones y lo que sobre es tu margen.`,ing:52000,fijo:24000,d:[
 {t:'Sistema principal',ico:'🔊',ref:'Tres K2 por LA12X y dos K1 o seis Kara por LA12X (L-Acoustics). Los alquiladores publican el line array «a consultar»; la referencia pública es el lote de sonido e iluminación con técnicos: unos 10.300 € por concierto en un ciclo gallego de 2026.',v:[{q:'Escenario principal, 90 m hasta la mesa de FOH. El rider pide cobertura completa hasta el fondo.',o:[
  {n:'12 K2 por lado, subs y torres de delay a 60 m',p:6800,inc:['Cobertura hasta el fondo del recinto','Delays con su amplificación','Predicción acústica entregada al promotor'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'12 K2 por lado, sin delays',p:5600,inc:['Sistema principal completo','Subs en arco'],lp:'Cobertura al fondo por debajo de lo que pide el rider.',ex:1900,por:'Delays de urgencia el segundo día tras la queja del cabeza de cartel.'},
@@ -91,7 +91,7 @@ sonido:{rol:'Llevas el sonido',intro:`Tu empresa de sonido cerró el festival po
 {t:'Amplificación y red',ico:'🔌',v:[{q:'24 K2 y 8 KS28 en total. Cada LA12X mueve tres K2 o cuatro KS28.',o:[
  {n:'8 LA12X para K2, 2 para KS28 y red Milan-AVB redundante',p:2400,inc:['Amplificación justa y con repuesto','Dos switches en anillo','Racks propios'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'6 LA12X en total',p:1700,inc:['Racks propios','Red de audio'],lp:'Faltan amplificadores para las cajas previstas.',ex:1300,por:'Dos LA12X subalquilados de urgencia el día del montaje.'},
- {n:'10 LA12X con un solo switch de red',p:2300,inc:['Amplificación suficiente','Racks propios'],lp:'Toda la red de audio cuelga de un switch.',ex:1500,por:'El switch cayó el día 2: veinte minutos sin PA y descuento del promotor.'}]}]},
+ {n:'12 LA12X con un solo switch de red',p:2700,inc:['Amplificación suficiente','Racks propios'],lp:'Toda la red de audio cuelga de un switch.',ex:1500,por:'El switch cayó el día 2: veinte minutos sin PA y descuento del promotor.'}]}]},
 {t:'Mesas y escenario',ico:'🎚',v:[{q:'FOH y monitores para cinco bandas al día, hasta 96 canales de entrada.',o:[
  {n:'Quantum338 en FOH y dLive en monitores, stagebox compartido',p:3600,inc:['Dos técnicos y dos posiciones','Splitter y stagebox para 96 canales','Patch preparado por banda'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Una sola mesa para FOH y monitores',p:2200,inc:['Mesa de la casa','Un técnico'],lp:'Monitores desde FOH, sin técnico de escenario.',ex:2100,por:'Cambios de cuarenta minutos: el promotor descontó por retrasos.'},
@@ -103,12 +103,12 @@ sonido:{rol:'Llevas el sonido',intro:`Tu empresa de sonido cerró el festival po
 {t:'Equipo humano',ico:'🦺',ref:'Convenio de eventos de Galicia 2026: hora ordinaria de 11,45 a 16,55 € según grupo; dietas de 7,84, 21,56 y 17,64 €.',v:[{q:'Montaje, tres jornadas de 14 horas de show y desmontaje.',o:[
  {n:'Dos turnos de técnicos y hotel a diez minutos',p:5200,inc:['Jefe de sistemas, FOH, monitores y dos ayudantes por turno','Descansos de 12 h garantizados','Dietas cerradas'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Un turno de 14 horas con técnicos de la casa',p:3900,inc:['Equipo habitual','Sin hotel'],lp:'Un solo turno los tres días.',ex:0,por:'',ley:L('et34',4300,'Inspección de Trabajo el día 2: relevo de urgencia y acta.')},
- {n:'Un turno de autónomos de fuera',p:3600,inc:['Técnicos autónomos'],lp:'Dietas, hotel y horas extra según gasto.',ex:2800,por:'Dietas, hotel y horas extra en las facturas de los autónomos.'}]}]},
+ {n:'Autónomos de fuera con mucho nombre',p:5600,inc:['Técnicos autónomos'],lp:'Dietas, hotel y horas extra según gasto.',ex:2800,por:'Dietas, hotel y horas extra en las facturas de los autónomos.'}]}]},
 {t:'Ruido y medición',ico:'📈',v:[{q:'Las primeras casas están a 400 m. Hay ordenanza municipal de ruido.',o:[
  {n:'Sonómetro en FOH y en el límite, registro continuo y nivel acordado con el Concello',p:1100,inc:['Dos sonómetros calibrados','Registro por hora','Limitador en el procesador'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Medición solo en FOH',p:500,inc:['Un sonómetro'],lp:'Sin registro en el perímetro.',ex:1600,por:'Denuncia vecinal: sin medición en el límite no acreditas nada. Sanción (Ley 37/2003, art. 29).'},
  {n:'Sin medición: «bajamos si vienen»',p:0,inc:['Nada que montar'],lp:'Nada que presentar si hay denuncia.',ex:2400,por:'Sanción grave y precinto parcial la última noche.'}]}]}]},
-luces:{rol:'Llevas la iluminación',intro:`Tu empresa de iluminación cerró el festival por 36.000 €: escenario de 14 m al aire libre, show de día y de noche, cinco bandas al día. 17.000 € ya están comprometidos en material propio, nóminas y transporte. Te quedan 19.000 € para seis decisiones y lo que sobre es tu margen.`,ing:36000,fijo:17000,d:[
+luces:{rol:'Llevas la iluminación',intro:`Tu empresa de iluminación cerró el festival por 42.000 €: escenario de 14 m al aire libre, show de día y de noche, cinco bandas al día. 17.000 € ya están comprometidos en material propio, nóminas y transporte. Te quedan 25.000 € para seis decisiones y lo que sobre es tu margen.`,ing:42000,fijo:17000,d:[
 {t:'Diseño y aparatos',ico:'💡',ref:'Cabeza móvil suelta: de 45,60 a 72 € por unidad y día sin IVA en tarifa pública de alquilador (2026); iluminación de un ciclo público de 10 conciertos en 2026: 28.758 € sin IVA.',v:[{q:'El rider pide 24 móviles spot o beam, 16 wash y 12 blinders. Hay bandas con luz de día.',o:[
  {n:'MegaPointe y wash LED de gran potencia',p:5400,inc:['Rider cumplido','Salida suficiente con luz de día','Repuestos'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Sharpy veteranos y wash pequeños',p:3600,inc:['Rider cumplido en número','Material propio'],lp:'Poca salida para el escenario de día.',ex:2700,por:'Subalquiler de aparatos más potentes el día 1, tras la prueba.'},
@@ -116,7 +116,7 @@ luces:{rol:'Llevas la iluminación',intro:`Tu empresa de iluminación cerró el 
 {t:'Control y red',ico:'🎛',v:[{q:'El diseño pide 10 universos DMX y tres posiciones de control.',o:[
  {n:'grandMA3 light, nodos sACN y switch redundante',p:2600,inc:['Universos de sobra por red','Sesión compartida y backup','Nodos en cada posición'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Mesa con 4 salidas DMX y cable a cada posición',p:1800,inc:['Mesa de la casa','Cableado DMX'],lp:'Seis universos sin salida.',ex:1400,por:'Nodos y switch alquilados la noche del montaje; horas extra de programación.'},
- {n:'Dos mesas pequeñas sin red',p:2000,inc:['Dos mesas','Dos operadores'],lp:'Sin sesión compartida ni backup.',ex:1200,por:'La mesa principal se bloquea el día 2: show manual y descuento.'}]}]},
+ {n:'Dos mesas grandes sin red entre ellas',p:2900,inc:['Dos mesas','Dos operadores'],lp:'Sin sesión compartida ni backup.',ex:1200,por:'La mesa principal se bloquea el día 2: show manual y descuento.'}]}]},
 {t:'Rigging y truss',ico:'🏗',v:[{q:'Cuatro puentes de truss sobre el escenario con 1.800 kg de aparatos.',o:[
  {n:'Cálculo de cargas firmado, motores con certificado y riggers formados',p:3200,inc:['Documentación para el responsable de montaje','Motores revisados','Equipo de altura'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Motores propios sin revisión y cálculo «de cabeza»',p:2100,inc:['Motores de la casa','Riggers'],lp:'Sin cálculo de cargas firmado.',ex:0,por:'',ley:L('g40',3600,'El responsable de montaje no firma: cálculo y revisión de urgencia, un día de retraso.')},
@@ -127,13 +127,13 @@ luces:{rol:'Llevas la iluminación',intro:`Tu empresa de iluminación cerró el 
  {n:'Cuadro propio con todo en una fase',p:900,inc:['Cuadro de la casa'],lp:'Fases descompensadas.',ex:1000,por:'Saltos de protección en el primer show: electricista y recableado.'}]}]},
 {t:'Programación',ico:'🖥',v:[{q:'Cinco bandas al día. Tres traen operador propio.',o:[
  {n:'Previsualización la semana antes y operador de la casa con sesión base',p:2300,inc:['Showfile preparado','Tiempo de foco por banda','Operador para las bandas sin luces'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
- {n:'Se programa durante el montaje',p:1200,inc:['Operador de la casa'],lp:'Sin tiempo de foco para las bandas con operador propio.',ex:1700,por:'Toda la noche previa de horas extra y queja de dos bandas.'},
+ {n:'Programador con mucho nombre, llega el día del montaje',p:2700,inc:['Operador durante los tres días'],lp:'Sin tiempo de foco para las bandas con operador propio.',ex:1700,por:'Toda la noche previa de horas extra y queja de dos bandas.'},
  {n:'Sin operador de la casa',p:900,inc:['Mesa lista'],lp:'Las bandas sin operador quedan sin luz diseñada.',ex:2100,por:'Operador de urgencia los tres días.'}]}]},
 {t:'Equipo humano',ico:'🦺',v:[{q:'Montaje, tres días de show y desmontaje nocturno.',o:[
  {n:'Dos turnos y jefe de luces con relevo',p:3100,inc:['Descansos de 12 h','Dietas cerradas','Equipo de altura en cada turno'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Un turno de 15 horas',p:2200,inc:['Equipo habitual'],lp:'Un solo turno los tres días.',ex:0,por:'',ley:L('et34',3400,'Inspección de Trabajo: relevo de urgencia y acta.')},
  {n:'Equipo justo y «colegas que echan una mano»',p:1700,inc:['Equipo mínimo'],lp:'Personal sin alta.',ex:2600,por:'Inspección de Trabajo: altas de urgencia y acta.'}]}]}]},
-video:{rol:'Llevas vídeo y realización',intro:`Tu empresa de vídeo cerró el festival por 40.000 €: pantalla central, realización con tres cámaras y streaming para el patrocinador, tres días. 20.000 € ya están comprometidos en material propio, nóminas y transporte. Te quedan 20.000 € para seis decisiones y lo que sobre es tu margen.`,ing:40000,fijo:20000,d:[
+video:{rol:'Llevas vídeo y realización',intro:`Tu empresa de vídeo cerró el festival por 46.000 €: pantalla central, realización con tres cámaras y streaming para el patrocinador, tres días. 20.000 € ya están comprometidos en material propio, nóminas y transporte. Te quedan 26.000 € para seis decisiones y lo que sobre es tu margen.`,ing:46000,fijo:20000,d:[
 {t:'Pantalla LED',ico:'🖥',ref:'LED exterior de hasta 6 mm con transporte y montaje: 131,25 € por m² y día sin IVA en un pliego de 2025; P3,9 exterior en tarifa comercial de 2026: 110 € por m² y día. Panel de 500 mm: P3,9 = 128 píxeles por lado; P2,6 = 192.',v:[{q:'Pantalla central 16:9 de 8 × 4,5 m detrás de la banda (16 × 9 paneles de 500 mm). El público más cercano está a 8 m y el patrocinador entrega en 4K UHD.',o:[
  {n:'P3,9 (2048 × 1152, 16:9) con procesador de respaldo',p:6200,inc:['Paneles del mismo lote','Dos procesadores','Repuestos y técnico de pantalla'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'P2,6 (3072 × 1728, 16:9)',p:7400,inc:['Más resolución','Dos procesadores'],lp:'A 8 m nadie distingue la diferencia con P3,9.',ex:0,por:'Sin extras, pero pagaste píxeles que a 8 metros nadie distingue.'},
@@ -141,7 +141,7 @@ video:{rol:'Llevas vídeo y realización',intro:`Tu empresa de vídeo cerró el 
 {t:'Señal y lienzo',ico:'🔌',ref:'El lienzo del procesador se configura con los píxeles físicos de la pantalla: 16 × 9 paneles de 128 píxeles son 2048 × 1152, 16:9. El contenido UHD (3840 × 2160) se escala a ese lienzo sin deformarse porque comparte proporción.',v:[{q:'La realización está a 90 m de la pantalla de 16 × 9 paneles (128 píxeles por lado). El patrocinador entrega en 4K UHD, 3840 × 2160.',o:[
  {n:'Fibra con conversores y lienzo de 2048 × 1152; el UHD se escala al lienzo',p:1600,inc:['Señal estable a 90 m','Lienzo con los píxeles reales de la pantalla','Plantilla 16:9 para las bandas'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'HDMI largo con alargadores',p:600,inc:['Cableado de la casa'],lp:'Señal sin convertir a 90 m.',ex:1500,por:'Cortes de imagen el día 1: fibra de urgencia.'},
- {n:'Lienzo de 3840 × 2160 «porque el contenido es 4K»',p:1400,inc:['Fibra con conversores'],lp:'Lienzo mayor que los píxeles de la pantalla.',ex:1800,por:'La pantalla mostró solo una parte del lienzo: logo cortado y descuento del patrocinador.'}]}]},
+ {n:'Procesador mayor y lienzo de 3840 × 2160 «porque el contenido es 4K»',p:2100,inc:['Fibra con conversores'],lp:'Lienzo mayor que los píxeles de la pantalla.',ex:1800,por:'La pantalla mostró solo una parte del lienzo: logo cortado y descuento del patrocinador.'}]}]},
 {t:'Realización y streaming',ico:'🎥',ref:'Pliego de 2025 sin IVA: realizador 346,50 €/día, operador de cámara 294 €/día, técnico de vídeo 294 €/día, cámara broadcast con ópticas 1.575 €/día.',v:[{q:'Tres cámaras, pantalla y streaming. El patrocinador pide cadena 4K UHD de extremo a extremo.',o:[
  {n:'Cadena UHD: mezclador 4K con grabación ISO, realizador y encoder redundante',p:4800,inc:['Tres operadores y realizador','Grabación UHD de todas las cámaras','Dos encoders y dos salidas a internet'],lp:'Todo por escrito. Sin extras.',ex:0,por:OKF},
  {n:'Cadena HD con un solo encoder y sin grabación',p:3400,inc:['Tres operadores y realizador','Un encoder'],lp:'Sin copia del directo, sin respaldo y sin el UHD que pide el patrocinador.',ex:2100,por:'El streaming cayó 12 minutos y el patrocinador no tiene máster: penalización.'},
@@ -287,7 +287,7 @@ function elige(k){const i=lvl,o=R[i].o[k];pick[i]=k;play=false;document.querySel
    paid[i]=o.ley.c;target-=o.ley.c;$('caja').className='m bad';fl('−'+eur(o.ley.c),i,'#F4EEF7');
    $('toast').className='ley';$('toast').innerHTML=`<b>⚠ Aviso de normativa · ${o.ley.ref}</b><div class="ley-t">${o.ley.txt}</div><div class="ley-t"><strong>${o.ley.por}</strong> −${eur(o.ley.c)}.</div><div class="ley-t">Primera factura, antes de abrir. El proveedor no la paga: la pagas tú.</div>`;$('toast').style.display='block';
    setTimeout(()=>{if(me!==run)return;$('toast').style.display='none';$('toast').className='';$('caja').className='m';flash=-1;siguiente()},still?300:4200)},still?50:900)}
- else{res[i]=o.ex?'ex':'ok';hud();setTimeout(()=>me===run&&siguiente(),still?50:1050)}
+ else{res[i]=o.ex||o.por.startsWith('Sin extras, pero')?'ex':'ok';hud();setTimeout(()=>me===run&&siguiente(),still?50:1050)}
  hud()}
 function siguiente(){lvl++;hud();if(lvl===2||lvl===4||lvl===6)return mision((lvl/2|0)-1);if(lvl<6)nivel();else listo()}
 function mision(j){const m=M[j],d=DEPS.find(x=>x[0]===m.k),mio=false,v=m.v;look(j===0?1:j===1?0:0,1.1);
