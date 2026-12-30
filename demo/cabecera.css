@@ -1,0 +1,48 @@
+/* R34 · cabecera, barra «Demo · Juego · Volver al sitio» y pie legal compartidos por la demo y el juego (variante V4 aprobada).
+   Mismo aspecto que la cabecera de brainstreaming.tech: fondo #1B0A26, borde #4A2360, Poppins, JetBrains Mono en rótulos, esquina viva y un solo color de acción (menta).
+   Todo en CSS externo (la CSP no admite estilos en línea). Valores literales: no depende de los tokens de la demo, para que valga igual en el juego. */
+.bh,.sb,.pl{font-family:Poppins,system-ui,sans-serif;color:#F4EEF7}
+.bh{position:relative;background:#1B0A26;border-bottom:1px solid #4A2360;z-index:20}
+.bh-in{max-width:80rem;margin:0 auto;padding:0 1.25rem;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.bh-brand{display:inline-flex;align-items:center;min-height:44px}
+.bh-logo{display:block;height:34px;width:auto}
+.bh-links{display:none;align-items:center;gap:1.8rem}
+.bh-links a,.bh-links .bh-act{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem;font-weight:400;text-decoration:none;color:#F4EEF7}
+.bh-links a:hover,.bh-menu a:hover{color:#00E6AC}
+.bh .bh-act{color:#00E6AC}
+.bh-right{display:flex;align-items:center;gap:.75rem}
+.bh-lang{display:flex;border:1px solid #4A2360;background:#2A1139}
+.bh-lang button{min-width:2.4rem;min-height:2.2rem;padding:0 .55rem;background:none;border:0;color:#B6A3C4;font:700 .72rem/1 'JetBrains Mono',monospace;letter-spacing:.06em;cursor:pointer}
+.bh-lang button[aria-pressed="true"]{color:#00E6AC;background:#1B0A26}
+.bh-cta{display:none;align-items:center;gap:.5rem;min-height:44px;padding:0 1.2rem;border:2px solid #00E6AC;color:#00E6AC;font-weight:600;font-size:.88rem;text-decoration:none}
+.bh-cta:hover{background:#00E6AC;color:#2A0F3A}
+.bh-burger{display:inline-flex;flex-direction:column;justify-content:center;gap:5px;width:44px;height:44px;padding:0 11px;background:#2A1139;border:1px solid #4A2360;cursor:pointer}
+.bh-burger span{display:block;height:2px;background:#F4EEF7;transition:transform .2s,opacity .2s}
+.bh-burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.bh-burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+.bh-burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.bh-menu{display:none;position:absolute;top:100%;left:0;right:0;background:#150820;border-bottom:3px solid #00E6AC;padding:.25rem 1.25rem .9rem}
+.bh-menu.open{display:block}
+.bh-menu a,.bh-menu .bh-act{display:flex;align-items:center;min-height:48px;font-weight:600;text-decoration:none;color:#F4EEF7;border-bottom:1px solid #4A2360}
+.bh-menu .bh-act{color:#00E6AC}
+.bh-menu .bh-act::before{content:"▸";margin-right:.5em}
+.bh-menu .bh-menu-cta{margin-top:.8rem;justify-content:center;border:2px solid #00E6AC;color:#00E6AC}
+/* barra de la demo y el juego */
+.sb{background:#150820;border-bottom:1px solid #4A2360}
+.sb-in{max-width:80rem;margin:0 auto;padding:0 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:.25rem 1.5rem;flex-wrap:wrap}
+.sb-links{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
+.sb-links a,.sb-links .sb-act{display:inline-flex;align-items:center;min-height:48px;font-size:.95rem;text-decoration:none;color:#F4EEF7;border-bottom:3px solid transparent}
+.sb-links a:hover{color:#00E6AC}
+.sb-links .sb-act{color:#00E6AC;border-bottom-color:#00E6AC}
+.sb-lbl{margin:0;font:400 .7rem/1.4 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#B6A3C4}
+@media(max-width:39.99rem){.sb-in{padding-bottom:.45rem}.sb-lbl{width:100%}}
+/* pie legal de una línea */
+.pl{max-width:80rem;margin:0 auto;padding:1.4rem 1.25rem 1.6rem;border-top:1px solid #4A2360;font:400 .78rem/1.6 'JetBrains Mono',monospace;color:#DCCFE6}
+.pl a,.pl .ck-abrir{color:#DCCFE6;text-decoration:underline;text-underline-offset:.25em;font:inherit}
+.pl a:hover,.pl .ck-abrir:hover{color:#00E6AC}
+.pl .ck-abrir{padding:0;min-height:0;border:0;background:none;cursor:pointer}
+.pl-sep{margin:0 .35em;color:#B6A3C4}
+.bh a:focus-visible,.bh button:focus-visible,.sb a:focus-visible,.pl a:focus-visible,.pl button:focus-visible{outline:3px solid #F4EEF7;outline-offset:2px}
+@media(min-width:56.25rem){.bh-links{display:flex}.bh-cta{display:inline-flex}.bh-burger,.bh-menu{display:none!important}}
+@media(prefers-reduced-motion:reduce){.bh-burger span{transition:none}}
+.pie .pl{padding-left:0;padding-right:0;border-top:0;max-width:none}

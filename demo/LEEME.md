@@ -47,3 +47,7 @@ node demo/tools/comprobar-publico.mjs <archivo-de-origen.json>
 ```
 
 El archivo de origen es interno: vive fuera del repositorio y nunca se commitea. Sin él, `paridad.mjs` y `comprobar-publico.mjs` hacen solo las comprobaciones que no lo necesitan.
+
+## Cabecera común (R34)
+
+`demo/cabecera.css` y `demo/menu.js` dan la cabecera de Brain Streaming (logotipo, «Cierre y plan · Pruébalo · Recursos gratis · Sobre mí», selector ES/EN y «Elige un evento»), la barra «Demo · Juego · Volver al sitio» con «cifras ficticias · sin registro» y el pie legal de una línea. Los usan `/demo/` y `/juego/`. El selector ES/EN cambia solo esos tres bloques (`data-es`/`data-en`); el contenido de la demo y del juego sigue en español. CSS siempre en archivo externo: la CSP no admite estilos en línea.
