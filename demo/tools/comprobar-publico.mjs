@@ -128,6 +128,15 @@ const prohibido = [/\bfetch\s*\(/, /XMLHttpRequest/, /localStorage/, /sessionSto
 // (con sus UTM). En el HTML los & van escritos como &amp;. Cualquier otra URL falla.
 const URL_BOTON = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=boton#empezar"';
 const URL_CIERRE = 'href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=hablar"';
+// Menú de Brain Streaming de la cabecera (J2): logo y tres enlaces a brainstreaming.tech con utm_source=app&utm_medium=menu, exactos.
+// El logo sale 1 vez y cada enlace 2 (barra de escritorio y menú móvil). «Pruébalo» es un span sin enlace. El texto «Recursos gratis» solo se admite ahí.
+const UTM_MENU = '?utm_source=app&amp;utm_medium=menu';
+const URL_MENU = [['logo', `href="https://brainstreaming.tech/${UTM_MENU}"`, 1], ['Cierre y plan', `href="https://brainstreaming.tech/cierre/${UTM_MENU}"`, 2],
+  ['Recursos gratis', `href="https://brainstreaming.tech/recursos/${UTM_MENU}"`, 2], ['Sobre mí', `href="https://brainstreaming.tech/sobre-mi/${UTM_MENU}"`, 2]];
+for (const [n, u, veces] of URL_MENU) { const k = html.split(u).length - 1; k === veces ? ok(`menú: URL exacta de «${n}»: ${veces} ${veces === 1 ? 'vez' : 'veces'}`) : mal(`menú: el href de «${n}» aparece ${k} veces (debe ser ${veces})`); }
+const TEXTO_MENU = 'Recursos gratis';
+{ const k = html.split(TEXTO_MENU).length - 1; k === 4 ? ok('menú: «Recursos gratis» solo en el menú (texto y data-es, barra y menú móvil)') : mal(`menú: «${TEXTO_MENU}» aparece ${k} veces en index.html (debe ser 4)`); }
+const sinMenu = (t) => URL_MENU.reduce((acc, [, u]) => acc.split(u).join(''), t).split(TEXTO_MENU).join('');
 for (const [nombre, u] of [['botón «Elige un evento»', URL_BOTON], ['enlace «Prefiero hablarlo antes»', URL_CIERRE]]) {
   const n = html.split(u).length - 1;
   n === 1 ? ok(`URL externa exacta del ${nombre}: 1 vez`) : mal(`el href del ${nombre} aparece ${n} veces (debe ser 1)`);
@@ -158,7 +167,7 @@ const ANALITICA = path.join(DEMO, 'analitica.js');
   const permitidos = new Map([[ANALITICA, [URL_GTAG]], [COOK, [URL_AVISO, URL_PRIV]]]);
   let ext = 0;
   for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
-    let t = p === PAG ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
+    let t = p === PAG ? sinMenu(sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('')) : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
     for (const u of permitidos.get(p) || []) t = t.split(u).join('');
     for (const m of t.matchAll(HOST)) { mal(`${rel(p)}: dominio externo no permitido (${m[1]})`); ext++; }
   }
@@ -195,7 +204,7 @@ const ANALITICA = path.join(DEMO, 'analitica.js');
 }
 let red = 0;
 for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && !path.basename(p).startsWith('LICENCIA-') && !/\.(md|json)$/.test(p))) {
-  let t = p === PAG ? sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('') : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
+  let t = p === PAG ? sinMenu(sinMetaOg.split(URL_CIERRE).join('').split(URL_BOTON).join('')) : p === COOK ? leer(p).split(META_CSP).join('') : leer(p);
   if (p === ANALITICA) t = t.split(URL_GTAG).join('');
   if (p === COOK) t = t.split(URL_AVISO).join('').split(URL_PRIV).join('');
   for (const r of prohibido) {
@@ -217,7 +226,7 @@ if (!correos) ok('ningún enlace de correo ni prefijo del correo del administrad
 const VOCAB = [/(?<![\w-])cuadra\b/i, /\bcierra\b/i, /\bcerramos\b/i, /\bsabes\b/i, /\bgratis\b/i];
 let vocab = 0;
 for (const p of texto.filter((p) => !p.includes(`${path.sep}tools${path.sep}`) && /\.(html|js|json)$/.test(p))) {
-  const t = leer(p);
+  const t = p === PAG ? sinMenu(leer(p)) : leer(p);
   for (const r of VOCAB) { const m = t.match(r); if (m) { mal(`${rel(p)} contiene vocabulario vetado: «${m[0]}»`); vocab++; } }
 }
 if (!vocab) ok('sin vocabulario vetado (cuadra, cierra, cerramos, sabes, gratis)');

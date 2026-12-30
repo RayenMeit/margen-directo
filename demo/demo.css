@@ -276,3 +276,34 @@ a { color: var(--d-acento); }
   .ck-botones { flex-wrap: nowrap; gap: .5rem; margin-top: .5rem; }
   .ck-btn { flex: 1 1 0; max-width: none; padding-left: .5rem; padding-right: .5rem; }
 }
+/* J2 · aviso de cookies aún más compacto en ≤ 620 px: nunca más del 25 % del alto de la pantalla (320×568: 142 px). Solo presentación; el texto, los botones y su lógica no cambian. */
+@media (max-width: 620px) {
+  .cookies { padding: .45rem .75rem .5rem; border-top-width: 3px; font-size: .75rem; line-height: 1.3; }
+  .ck-t { font-size: .75rem; line-height: 1.3; margin-right: .35em; }
+  .ck-p { font-size: .75rem; line-height: 1.3; }
+  .ck-botones { gap: .5rem; margin-top: .4rem; }
+}
+
+/* J2 · menú de Brain Streaming en la cabecera (B1/B2): logo y cuatro enlaces como en brainstreaming.tech; «Pruébalo» (esta demo) activo y sin enlace.
+   Desde 900 px, en línea; por debajo, botón de menú que despliega los mismos cuatro enlaces. Plano, sin sombras ni esquinas redondeadas. */
+.bh { position: relative; border-bottom: 1px solid var(--d-borde); }
+.bh-in { max-width: 60rem; margin: 0 auto; padding: 0 1rem; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.bh-brand { display: inline-flex; align-items: center; min-height: 44px; }
+.bh-logo { display: block; height: 26px; width: auto; }
+.bh-links { display: none; align-items: center; gap: 1.6rem; }
+.bh-links a, .bh-links .bh-act { display: inline-flex; align-items: center; min-height: 44px; font-size: .88rem; font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
+.bh-links a, .bh-menu a { color: var(--d-texto-2); }
+.bh-links a:hover, .bh-menu a:hover { color: var(--d-acento); }
+.bh .bh-act { color: var(--d-acento); }
+.bh-links .bh-act { border-bottom-color: var(--d-acento); }
+.bh-burger { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 11px; background: transparent; border: 2px solid var(--d-acento); border-radius: var(--d-radio); cursor: pointer; }
+.bh-burger span { display: block; height: 2px; background: var(--d-texto); transition: transform .2s, opacity .2s; }
+.bh-burger[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.bh-burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.bh-burger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+.bh-menu { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 30; background: var(--d-pie); border-bottom: 3px solid var(--d-acento); padding: .25rem 1rem .75rem; }
+.bh-menu.open { display: block; }
+.bh-menu a, .bh-menu .bh-act { display: flex; align-items: center; min-height: 48px; font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--d-regla); }
+.bh-menu .bh-act::before { content: "▸"; margin-right: .5em; }
+@media (min-width: 56.25rem) { .bh-links { display: flex; } .bh-burger, .bh-menu { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .bh-burger span { transition: none; } }
