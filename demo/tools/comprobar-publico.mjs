@@ -37,10 +37,24 @@ function archivos(dir) {
   });
 }
 const todos = archivos(DEMO);
-const texto = todos.filter((p) => /\.(html|css|js|mjs|json|md|txt)$/.test(p));
+// R35: redirección a brainstreaming.tech. Se comprueba aparte y al pie de la letra (redirigir.js y las dos líneas de cada página) y se descuenta del resto de barridas.
+const REDIR = path.join(DEMO, 'redirigir.js');
+const LINEAS_REDIR = {
+  [path.join(DEMO, 'index.html')]: '<script src="redirigir.js"></script>\n<noscript><meta http-equiv="refresh" content="0; url=https://brainstreaming.tech/demo/"></noscript>\n',
+  [path.join(DEMO, 'cookies', 'index.html')]: '<script src="../redirigir.js"></script>\n<noscript><meta http-equiv="refresh" content="0; url=https://brainstreaming.tech/demo/cookies/"></noscript>\n',
+};
+const texto = todos.filter((p) => p !== REDIR && /\.(html|css|js|mjs|json|md|txt)$/.test(p));
 const rel = (p) => path.relative(REPO, p);
-const leer = (p) => fs.readFileSync(p, 'utf8');
+const leer = (p) => { const t = fs.readFileSync(p, 'utf8'); return LINEAS_REDIR[p] ? t.replace(LINEAS_REDIR[p], '') : t; };
 const data = JSON.parse(leer(path.join(DEMO, 'data.json')));
+
+// 0. redirección (R35)
+{
+  const codigo = fs.readFileSync(REDIR, 'utf8').replace(/^\/\/.*\n/gm, '');
+  codigo.includes("if (location.hostname !== 'app.brainstreaming.tech') return;") && (codigo.match(/https?:\/\/[^'"]*/g) || []).join() === 'https://brainstreaming.tech/' && !/fetch|document\.cookie|localStorage|XMLHttp|import/.test(codigo)
+    ? ok('redirigir.js: solo actúa en app.brainstreaming.tech y solo lleva a brainstreaming.tech') : mal('redirigir.js no es el esperado');
+  for (const [p, l] of Object.entries(LINEAS_REDIR)) fs.readFileSync(p, 'utf8').split(l).length === 2 ? ok(`${rel(p)}: redirección exacta`) : mal(`${rel(p)}: falta la redirección o no es la esperada`);
+}
 
 // 1. archivos internos
 const internos = todos.filter((p) => /origen|brief/i.test(path.basename(p)));
