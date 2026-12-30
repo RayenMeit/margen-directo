@@ -118,3 +118,14 @@ form .chk{min-height:44px;padding:8px 0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}.card:hover,.card:focus-visible{transform:none}}
 form input:not([type=checkbox]){min-height:44px}
 #toast.ley .btn{margin:14px 0 0}
+
+/* J2 · móvil (≤ 620 px): recinto fijo arriba mientras se elige, tarjetas compactas */
+@media(max-width:620px){
+ html{scroll-padding-top:var(--stk,0px)}
+ #top{position:sticky;top:0;z-index:10;background:#1B0A26}
+ #stage{max-height:38vh;max-height:38svh;overflow:hidden;background:#12061A}
+ #stage canvas#c{height:auto;max-height:38vh;max-height:38svh;aspect-ratio:3/2;object-fit:cover}
+ .card:not(.sel) ul,.card:not(.sel) .lp{display:none}
+}
+/* J2 · aviso de cookies aún más compacto en ≤ 620 px (mismo ajuste que demo/demo.css): nunca más del 25 % del alto de la pantalla */
+@media(max-width:620px){.cookies{padding:.45rem .75rem .5rem;border-top-width:3px;font-size:.75rem;line-height:1.3}.ck-t{font-size:.75rem;line-height:1.3;margin-right:.35em}.ck-p{font-size:.75rem;line-height:1.3}.ck-botones{gap:.5rem;margin-top:.4rem}}

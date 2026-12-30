@@ -327,8 +327,16 @@ function draw(t){
  floats=floats.filter(f=>t-f.t<1700);floats.forEach(f=>{const k=(t-f.t)/1700,[a,b]=P(...f.z),pop=still?1:k<.1?.6+k*6:1.2-.2*Math.min(1,(k-.1)*8);g.globalAlpha=still?1:1-k*k*k;g.save();g.translate(a,b-30-(still?.3:k)*80);g.scale(pop,pop);g.font='700 48px "JetBrains Mono",monospace';g.textAlign='center';g.lineWidth=10;g.lineJoin='round';g.strokeStyle='#12061A';g.strokeText(f.s,0,0);g.fillStyle=f.c;g.fillText(f.s,0,0);g.restore();g.globalAlpha=1});
 }
 function loop(t){if(t>freeze){if(visible&&!document.hidden)draw(t);else avanza(t)}if(Math.round(shown)!==Math.round(target)){const d=target-shown;shown=Math.abs(d)<12?target:shown+d*.12;$('caja').textContent=eur(shown)}requestAnimationFrame(loop)}
-const look=(i,z=1.35)=>{if(still)return;if(i==null){camT={x:720,y:470,z:1};return}const[a,b]=P(ZONE[i][0],ZONE[i][1],ZONE[i][2]/2);camT={x:a*.6+720*.4,y:b*.6+470*.4,z}};
+/* Canvas de menos de 500 px de ancho (CSS): zoom máximo 1,05 y encuadre dentro del lienzo, para que el recinto y la noria no salgan por el borde */
+const look=(i,z=1.35)=>{if(still)return;if(i==null){camT={x:720,y:470,z:1};return}const[a,b]=P(ZONE[i][0],ZONE[i][1],ZONE[i][2]/2);let x=a*.6+720*.4,y=b*.6+470*.4;if(cv.clientWidth&&cv.clientWidth<500){z=Math.min(z,1.05);x=Math.min(BW-720/z,Math.max(720/z,x));y=Math.min(BH-470/z,Math.max(470/z,y))}camT={x,y,z}};
 const fl=(s,i,c)=>floats.push({s,z:ZONE[i],t:T(),c});
+/* ===== MÓVIL (≤ 620 px): recinto fijo arriba; el camión sale con el recinto a la vista; el foco vuelve al panel ===== */
+const movil=()=>matchMedia('(max-width:620px)').matches;
+function conRecinto(cb){if(!movil())return cb();const r=cv.getBoundingClientRect();if(r.top>=-1&&r.bottom<=innerHeight+1)return cb();
+ const y=Math.max(0,scrollY+$('top').getBoundingClientRect().top);if(still){scrollTo({top:y,behavior:'auto'});return cb()}
+ let fin=false;const ya=()=>{if(fin)return;fin=true;clearTimeout(tp);document.removeEventListener('scrollend',ya);cb()},tp=setTimeout(ya,350);document.addEventListener('scrollend',ya);scrollTo({top:y,behavior:'smooth'})}
+function alPanel(){if(!movil())return;const p=$('panel');p.scrollIntoView({block:'start',behavior:still?'auto':'smooth'});const f=p.querySelector('button:not([disabled])');if(f)f.focus({preventScroll:true});else{p.tabIndex=-1;p.focus({preventScroll:true})}}
+const medir=()=>document.documentElement.style.setProperty('--stk',(movil()?$('top').offsetHeight:0)+'px');
 /* ===== FLUJO ===== */
 function hud(){$('lv').innerHTML=DB.map((_,k)=>`<i class="${res[k]||''}"></i>`).join('');$('caja').textContent=eur(shown)}
 const dots=()=>`<span class="calls">Llamadas${[0,1,2].map(k=>`<i class="${k<calls?'on':''}"></i>`).join('')}</span>`;
@@ -346,28 +354,28 @@ function pintar(){const r=R[lvl];$('cards').innerHTML=order[lvl].map((k,n)=>{con
  if(o){$('go').onclick=()=>elige(sel);$('call').onclick=()=>{if(!calls||a)return;calls--;asked[lvl+'-'+sel]=1;beep(950,.07,'sine',.08);beep(950,.07,'sine',.08,.14);pintar()}}}
 let avisoOk=null;
 function elige(k){const i=lvl,o=R[i].o[k];pick[i]=k;play=false;document.querySelectorAll('#panel button').forEach(b=>b.disabled=true);
+ const me=run;conRecinto(()=>{if(me!==run)return;
  truck={t:T(),c:[DARK,PUR,MINT,WHITE,PUR,DARK][i]};placed.push({i,t:T(),s:o.ley||o.ex?-1:1});fl('−'+eur(o.p),i,'#00E6AC');target-=o.p;beep(330,.07);beep(494,.1,'square',.05,.08);
- const me=run;
  if(o.ley){res[i]='no';leyes++;setTimeout(()=>{if(me!==run)return;flash=i;shake=22;dark=1.6;freeze=T()+110;look(i,1.4);dust(ZONE[i],'#922181',30);beep(160,.5,'sawtooth',.12,0,60);beep(120,.5,'sawtooth',.1,.25,50);
    paid[i]=o.ley.c;target-=o.ley.c;$('caja').className='m bad';fl('−'+eur(o.ley.c),i,'#F4EEF7');
    $('toast').className='ley';$('toast').innerHTML=`<b>⚠ Aviso de normativa · ${o.ley.ref}</b><div class="ley-t">${o.ley.txt}</div><div class="ley-t"><strong>${o.ley.por}</strong> −${eur(o.ley.c)}.</div><div class="ley-t">Primera factura, antes de abrir. El proveedor no la paga: la pagas tú.</div><button class="btn" id="ley-ok">Entendido</button>`;$('toast').style.display='block';
    /* El aviso no se cierra solo: el juego avanza al pulsar «Entendido» (o Intro/Espacio con el foco ahí), una sola vez. */
-   const ok=$('ley-ok');avisoOk=()=>{if(!avisoOk||me!==run){avisoOk=null;return}avisoOk=null;$('toast').style.display='none';$('toast').className='';$('toast').innerHTML='';$('caja').className='m';flash=-1;siguiente();$('panel').scrollIntoView({block:'start',behavior:still?'auto':'smooth'})};
+   const ok=$('ley-ok');avisoOk=()=>{if(!avisoOk||me!==run){avisoOk=null;return}avisoOk=null;$('toast').style.display='none';$('toast').className='';$('toast').innerHTML='';$('caja').className='m';flash=-1;siguiente();movil()||$('panel').scrollIntoView({block:'start',behavior:still?'auto':'smooth'})};
    ok.onclick=()=>avisoOk&&avisoOk();$('toast').scrollIntoView({block:'start',behavior:still?'auto':'smooth'});ok.focus({preventScroll:true})},still?50:900)}
  else{res[i]=o.ex||o.por.startsWith('Sin extras, pero')?'ex':'ok';hud();setTimeout(()=>me===run&&siguiente(),still?50:1050)}
- hud()}
-function siguiente(){lvl++;hud();if(lvl===2||lvl===4||lvl===6)return mision((lvl/2|0)-1);if(lvl<6)nivel();else listo()}
+ hud()})}
+function siguiente(){lvl++;hud();if(lvl===2||lvl===4||lvl===6)mision((lvl/2|0)-1);else if(lvl<6)nivel();else listo();alPanel()}
 function mision(j){const m=M[j],d=DEPS.find(x=>x[0]===m.k),mio=false,v=m.v;look(j===0?1:j===1?0:0,1.1);
  $('panel').innerHTML=`<h1 class="sr">Lo que te queda</h1><div class="row"><span class="tag p">Pregunta de otro departamento · ${d[2]} ${d[1]}</span><span class="calls">En juego: ${eur(v)}</span></div><div class="mis"><h2 class="h-mis">${m.q}</h2>${m.o.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${o}</button>`).join('')}</div><p class="note">Si aciertas, el otro departamento no te cuesta nada y te ahorra el apaño. Si fallas, lo pagas tú.</p>`;
  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,ok=i===m.c;mis[j]={k:m.k,ok,v,mio};document.querySelectorAll('.opt').forEach((x,n)=>{x.disabled=true;if(n===m.c)x.classList.add('ok');else if(n===i)x.classList.add('ko')});
   if(ok){target+=v;fl('+'+eur(v),j===0?1:0,'#00E6AC');beep(880,.08,'triangle',.08);beep(1318,.14,'triangle',.08,.08)}else{target-=v;shake=10;fl('−'+eur(v),j===0?1:0,'#F4EEF7');beep(180,.3,'sawtooth',.08,0,90)}
   b.insertAdjacentHTML('afterend',`<p class="mt10 fb"><b>${ok?'Correcto.':'No.'}</b> ${ok?m.ok:m.ko}</p>`);
-  const me=run;setTimeout(()=>{if(me!==run)return;if(lvl<6)nivel();else listo()},still?100:2600)})}
+  const me=run;setTimeout(()=>{if(me!==run)return;if(lvl<6)nivel();else listo();alPanel()},still?100:2600)})}
 function listo(){look(null);$('panel').innerHTML=`<h1 class="sr">Lo que te queda</h1><span class="tag">Recinto montado</span><h2 class="m6">Crees que te quedan ${eur(target)}.</h2><p>Tres noches de show. Cuando llegue un coste que no esperabas, para la aguja en la zona verde: si la discutes a tiempo, pagas un 30 % menos. Espacio, Enter o toque.</p><button class="btn" id="open">Abrir puertas · día 1</button>`;$('open').onclick=noche}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function discutir(){return new Promise(res=>{const t0=T(),ph=Math.random()*3;let pos=0,done=false;const end=v=>{if(done)return;done=true;hitCb=null;res(v)};const mv=()=>{if(done)return;pos=50+48*Math.sin((T()-t0)/420+ph);const s=$('nd');if(!s)return end(false);s.style.left=pos+'%';if(T()-t0>5000)return end(false);requestAnimationFrame(mv)};hitCb=()=>end(pos>=38.5&&pos<=61);$('hit').onclick=()=>hitCb&&hitCb();mv()})}
 async function noche(){const me=run,ok=()=>me===run,H=['21:00','23:30','22:00','01:00','20:30','03:30'];let evTotal=0,evLog=[];
- $('panel').innerHTML=`<h1 class="sr">Lo que te queda</h1><span class="tag">Noche de show</span><h2 id="clock" class="m6">Día 1 · puertas abiertas</h2><p>Atento a la caja.</p>`;$('stage').scrollIntoView({behavior:still?'auto':'smooth'});
+ $('panel').innerHTML=`<h1 class="sr">Lo que te queda</h1><span class="tag">Noche de show</span><h2 id="clock" class="m6">Día 1 · puertas abiertas</h2><p>Atento a la caja.</p>`;movil()?scrollTo({top:0,behavior:still?'auto':'smooth'}):$('stage').scrollIntoView({behavior:still?'auto':'smooth'});
  for(let d=0;d<3;d++){dia=d+1;show=1;showT=T();step=0;$('cl').textContent='Caja real';$('clock').textContent=`Día ${dia} · puertas abiertas`;await wait(still?100:2400);if(!ok())return;
   for(let i=d*2;i<d*2+2;i++){const o=R[i].o[pick[i]];$('clock').textContent=`Día ${dia} · ${H[i]} · ${R[i].t}`;look(i);await wait(still?50:650);if(!ok())return;
    if(o.ley){fl('ya pagado',i,'#B6A3C4');beep(220,.1,'triangle',.05);await wait(still?50:700)}
@@ -453,6 +461,7 @@ function tarjeta(creia,real,rango,pct,grid){const capasAntes=capasOn;capasOn=fal
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.repeat)return;if(avisoOk){if(e.key==='Enter'||e.key===' '){e.preventDefault();avisoOk()}return}if(hitCb&&(e.key===' '||e.key==='Enter')){e.preventDefault();hitCb();return}const c=document.querySelectorAll('.card:not(:disabled)');if(c.length&&c[e.key-1]){c[e.key-1].click();return}if(e.key==='Enter'&&$('go'))$('go').click();const o=document.querySelectorAll('.mis .opt:not(:disabled)');if(o[e.key-1])o[e.key-1].click()});
 fit();
 if('ResizeObserver' in window)new ResizeObserver(()=>{const w=cv.width;fit();if(cv.width!==w)draw(T())}).observe(cv);
+medir();addEventListener('resize',medir);if('ResizeObserver' in window)new ResizeObserver(medir).observe($('top'));
 if('IntersectionObserver' in window)new IntersectionObserver(es=>{visible=es[es.length-1].isIntersecting}).observe(cv);
 if(depQ){dep=depQ}inicio();if(depQ)nivel();requestAnimationFrame(loop);
 iniciar();vista('/juego/','Lo que te queda · el juego');
