@@ -14,4 +14,6 @@ Interfaz de la aplicacion Margen Directo de Brain Streaming. Una sola pagina; lo
 
 - Pestaña «Hoja para el cliente», solo para el administrador: vista previa en A4 y «Guardar como PDF» desde el navegador. Los textos se guardan en `hojas_revision` (`comentario`, `puntos`), tabla solo de administrador (RLS). No guardes textos internos en `proyectos`: esa fila la lee el cliente.
 - Sale lo confirmado, lo que queda por revisar con importe y lo justificado. No salen los avisos orientativos, los descartados ni el origen de las referencias.
+- Cada partida señalada lleva documento y línea (`lineas.origen`). Si falta, el PDF queda bloqueado.
+- Presupuesto y factura del mismo proveedor (o de la misma partida): manda la factura. El presupuesto se ve, pero no suma ni genera avisos. Lo decide el servidor (`lineas_no_cuentan`) y llega en `cierre_proyecto().no_cuentan`.
 - El origen de cada referencia está en `avisos_origen`, que solo lee el administrador (RLS). No lo muevas a `avisos`: esa tabla la lee el cliente.
