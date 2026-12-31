@@ -20,3 +20,9 @@
 - En la hoja: solo lo confirmado suma; cada partida señalada lleva documento y línea; se dice cuántas partidas no se han podido comparar.
 - En textos para el cliente no se usa: auditoría, fugas, errores, diagnóstico, gratis, ni años de experiencia.
 - Una sesión por encargo, una rama por sesión, PR en borrador. Nadie fusiona sin el «sí» de Diego.
+
+## Carga de líneas (A2, 31/12/2026)
+- `leerNumero` y `leerFecha` (app.js) siguen las mismas reglas que `leer_numero` y `leer_fecha` del servidor. Si se cambia una, se cambia la otra: «3.600» = 3600, «3,600» = 3,6, fechas siempre día/mes/año.
+- Nada se importa con filas que tengan fallo, ni sin confirmar que los precios van sin IVA. Lo repetido queda fuera salvo que se marque.
+- Las líneas y los documentos se corrigen con `editar_linea`, `editar_documento` y `borrar_lineas` (recalculan avisos). No actualizar las tablas a mano desde la interfaz, salvo `origen`.
+- Un presupuesto deja de sumar solo si hay factura de la misma partida. Si el proveedor facturó otra cosa, lo decide el administrador (`por_decidir`) y hasta entonces no se puede sacar el PDF.
