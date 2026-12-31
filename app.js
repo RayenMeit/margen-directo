@@ -1,4 +1,4 @@
-// Margen Directo · interfaz. Endurecida el 24/11/2026: sin CDN (supabase-js autoalojado con SRI), CSP estricta,
+// Partida a Partida · interfaz (por dentro, margen-directo). Endurecida el 24/11/2026: sin CDN (supabase-js autoalojado con SRI), CSP estricta,
 // todo dato del servidor escapado al pintarlo, y justificacion de avisos para el cliente (decision 5).
 const { createClient } = window.supabase;
 const SUPABASE_URL = "https://tovyggiuyofqthpcvcle.supabase.co";
@@ -39,7 +39,7 @@ $("#logout").onclick = async ()=>{ await sb.auth.signOut(); S.cache={}; location
 
 function renderLogin(msg="", err=false){
   app.innerHTML = `<div class="login card">
-    <h1>Margen <span style="color:var(--ac)">Directo</span></h1>
+    <h1>Partida a <span style="color:var(--ac)">Partida</span></h1>
     <p class="hook">${HOOK}</p>
     <p class="sub">Entra con tu correo. Te enviamos un enlace de acceso; no hay contraseña.</p>
     <form id="f"><input type="email" required placeholder="tu@correo.es" autocomplete="email"><button class="btn pri" style="width:100%">Enviarme el enlace</button></form>

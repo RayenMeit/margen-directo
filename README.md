@@ -1,6 +1,6 @@
-# Margen Directo (v0 boceto)
+# Partida a Partida
 
-Interfaz de la aplicacion Margen Directo de Brain Streaming. Una sola pagina; los datos viven en Supabase (UE) con inicio de sesion y RLS. Sin datos de clientes en este repositorio.
+Interfaz de «Partida a Partida», la herramienta de Brain Streaming que compara cada partida de un evento con precios de referencia. Por dentro (repositorio y funciones) se llama `margen-directo`. Una sola página; los datos viven en Supabase (UE) con inicio de sesión y RLS. Sin datos de clientes en este repositorio.
 
 ## Seguridad del front (24/11/2026)
 
