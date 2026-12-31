@@ -35,7 +35,7 @@ async function boot2(){
   $("#logout").hidden=false;
   render();
 }
-$("#logout").onclick = async ()=>{ await sb.auth.signOut(); location.hash=""; };
+$("#logout").onclick = async ()=>{ await sb.auth.signOut(); S.cache={}; location.hash=""; };
 
 function renderLogin(msg="", err=false){
   app.innerHTML = `<div class="login card">
@@ -148,41 +148,113 @@ async function renderNuevo(){
 
 // ---------- ADMIN: cargar líneas, NDA, acceso del cliente, sorpresas
 const COLS = ["tipo","familia","descripcion","proveedor","cantidad","unidad","dias","precio_unit","documento","tipo_documento","fecha_documento","fase","sede","origen"];
-const ALIAS = {"concepto":"descripcion","partida":"descripcion","descripción":"descripcion","precio":"precio_unit","precio unitario":"precio_unit","€/ud":"precio_unit","días":"dias","ud":"unidad","uds":"cantidad","cant":"cantidad","factura":"documento","nº":"documento","numero":"documento","número":"documento","doc":"documento","tipo documento":"tipo_documento","fecha":"fecha_documento","proveedor/cliente":"proveedor","tercero":"proveedor","fila":"origen","línea":"origen","linea":"origen","página":"origen","pagina":"origen"};
-function parsePegado(txt){
-  const filas = txt.replace(/\r/g,"").split("\n").filter(l=>l.trim());
-  if(!filas.length) return [];
-  const sep = filas[0].includes("\t") ? "\t" : (filas[0].split(";").length > filas[0].split(",").length ? ";" : ",");
-  const cab = filas[0].split(sep).map(c=>c.trim().toLowerCase());
-  const conCab = cab.some(c=>COLS.includes(c) || ALIAS[c]);
-  const nombres = conCab ? cab.map(c=>ALIAS[c]||c) : COLS;
-  return (conCab ? filas.slice(1) : filas).map(l=>{ const v=l.split(sep); const o={}; nombres.forEach((n,i)=>{ if(COLS.includes(n)) o[n]=(v[i]??"").trim(); }); return o; });
+const ALIAS = {"concepto":"descripcion","partida":"descripcion","descripción":"descripcion","precio":"precio_unit","precio unitario":"precio_unit","€/ud":"precio_unit","días":"dias","ud":"unidad","uds":"cantidad","cant":"cantidad","factura":"documento","nº":"documento","numero":"documento","número":"documento","doc":"documento","tipo documento":"tipo_documento","fecha":"fecha_documento","proveedor/cliente":"proveedor","tercero":"proveedor","fila":"origen","línea":"origen","linea":"origen","página":"origen","pagina":"origen","importe":"importe","total":"importe","base":"importe"};
+const TDOC = {presupuesto_proveedor:"Presupuesto de proveedor",factura_recibida:"Factura recibida",liquidacion:"Liquidación",presupuesto_venta:"Presupuesto de venta",factura_emitida:"Factura emitida",otro:"Otro"};
+// Mismas reglas que leer_numero y leer_fecha en el servidor: «3.600» son tres mil seiscientos y 05/08 es 5 de agosto.
+function leerNumero(t){
+  let s = String(t??"").replace(/€|eur(os)?|\s/gi,"").replace("−","-");
+  if(s==="") return { vacio:true, v:null };
+  let duda = "";
+  if(/^-?\d+$/.test(s)){}
+  else if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) && !/^-?0\./.test(s)) s = s.replace(/\./g,"").replace(",",".");
+  else if(/^-?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^-?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replace(/,/g,"");
+  else if(/^-?\d+,\d+$/.test(s)){ if(/^-?[1-9]\d{0,2},\d{3}$/.test(s)) duda = `«${String(t).trim()}» se lee con decimales, no como miles`; s = s.replace(",","."); }
+  else if(/^-?\d+\.\d+$/.test(s)){}
+  else return { mal:true, v:null };
+  return { v:Number(s), duda };
 }
+function leerFecha(t){
+  const s = String(t??"").trim(); if(!s) return { vacio:true, v:null };
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), a, me, d;
+  if(m) [a,me,d] = [+m[1],+m[2],+m[3]];
+  else { m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})$/); if(!m) return { mal:true, v:null }; [d,me,a] = [+m[1],+m[2],+m[3]]; if(a<100) a += 2000; }
+  const f = new Date(Date.UTC(a,me-1,d)); if(f.getUTCMonth()!==me-1 || f.getUTCDate()!==d) return { mal:true, v:null };
+  return { v:`${a}-${String(me).padStart(2,"0")}-${String(d).padStart(2,"0")}` };
+}
+// Celdas separadas por `sep`; respeta las comillas que pone Excel cuando la celda lleva un salto de línea o el separador.
+function celdas(txt, sep){
+  const out=[]; let fila=[], c="", q=false;
+  for(let i=0;i<txt.length;i++){ const ch=txt[i];
+    if(q){ if(ch==='"'){ if(txt[i+1]==='"'){ c+='"'; i++; } else q=false; } else c+=ch; }
+    else if(ch==='"' && c==="") q=true;
+    else if(ch===sep){ fila.push(c); c=""; }
+    else if(ch==="\n"){ fila.push(c); out.push(fila); fila=[]; c=""; }
+    else c+=ch; }
+  fila.push(c); out.push(fila);
+  return out.map(f=>f.map(x=>x.replace(/\s+/g," ").trim())).filter(f=>f.some(Boolean));
+}
+function parsePegado(txt){
+  txt = txt.replace(/\r/g,""); if(!txt.trim()) return { filas:[], ignoradas:[], faltan:[] };
+  const l1 = txt.trimStart().split("\n")[0];
+  const sep = l1.includes("\t") ? "\t" : (l1.split(";").length >= l1.split(",").length ? ";" : ",");
+  const cel = celdas(txt, sep), cab = cel[0].map(c=>c.toLowerCase());
+  const conCab = cab.filter(c=>COLS.includes(c) || ALIAS[c]).length >= 2;
+  const nombres = conCab ? cab.map(c=>ALIAS[c]||c) : COLS, vale = n => COLS.includes(n) || n==="importe";
+  const filas = (conCab ? cel.slice(1) : cel).map(v=>{ const o={}; nombres.forEach((n,i)=>{ if(vale(n) && !o[n]) o[n]=v[i]??""; }); return o; });
+  return { filas, ignoradas: conCab ? cel[0].filter((c,i)=>c && !vale(nombres[i])) : [], faltan: conCab ? ["descripcion","cantidad","precio_unit"].filter(c=>!nombres.includes(c)) : [] };
+}
+const norma = t => String(t??"").trim().toLowerCase();
+// Revisa cada fila antes de importar: errores (no deja), dudas (avisa) y repetidas (ya están en el evento).
+function revisarFilas(filas, hay, fams){
+  const vistas = new Set();
+  return filas.map((f,i)=>{
+    const q=leerNumero(f.cantidad), di=leerNumero(f.dias), pu=leerNumero(f.precio_unit), fd=leerFecha(f.fecha_documento), im=leerNumero(f.importe);
+    const t0=norma(f.tipo)||"compra", t={coste:"compra",gasto:"compra",c:"compra",compra:"compra",ingreso:"venta",i:"venta",v:"venta",venta:"venta"}[t0], td=norma(f.tipo_documento);
+    const mal=[], duda=[];
+    if(!f.descripcion) mal.push("falta la descripción");
+    if(!t) mal.push(`tipo «${f.tipo}» no válido`);
+    if(td && !TDOC[td]) mal.push(`tipo_documento «${f.tipo_documento}» no válido`);
+    [["cantidad",q],["dias",di],["precio_unit",pu]].forEach(([k,x])=>{ if(x.mal) mal.push(`no se entiende «${f[k]}» en ${k}`); if(x.duda) duda.push(x.duda); });
+    if(fd.mal) mal.push(`no se entiende la fecha «${f.fecha_documento}»`);
+    const r={ n:i+1, f, tipo:t, q:q.v??1, di:di.v??1, pu:pu.v??0, fecha:fd.v, mal, duda };
+    r.importe = r.q*r.di*r.pu;
+    if(!pu.mal && !r.pu) duda.push("precio 0");
+    if(r.importe<0) duda.push("importe negativo");
+    if(im.v!=null && Math.abs(im.v-r.importe)>0.02+Math.abs(r.importe)*0.001) duda.push(`en tu Excel el importe es ${eur2(im.v)}`);
+    if(f.documento && t==="compra" && !td) duda.push("sin tipo_documento: contará como factura");
+    if(f.documento && !f.origen) duda.push("sin origen");
+    if(f.familia && !fams.includes(f.familia.toUpperCase())) duda.push("familia fuera de la base: no se compara");
+    const igual = (a,b)=>!norma(a)||!norma(b)||norma(a)===norma(b);
+    r.repetida = hay.some(l=>l.tipo===t && norma(l.descripcion)===norma(f.descripcion) && Number(l.cantidad)===r.q && Number(l.dias)===r.di && Number(l.precio_unit)===r.pu
+      && norma(l.documentos?.numero)===norma(f.documento) && igual(l.proveedor,f.proveedor) && igual(l.origen,f.origen) && (!td || !l.documentos || l.documentos.tipo===td));
+    const k=[t,norma(f.descripcion),r.q,r.di,r.pu,norma(f.documento),norma(f.proveedor),norma(f.origen)].join("|");
+    if(vistas.has(k)) duda.push("igual que otra fila de este pegado"); vistas.add(k);
+    return r;
+  });
+}
+const conComa = n => String(n).replace(".",",");
+// Lo escrito y no guardado se conserva al cambiar de pestaña (solo en memoria) y se avisa antes de cerrar la página.
+const borrador = (k,v)=>{ S.cache.b = S.cache.b||{}; if(v!==undefined){ if(v===null) delete S.cache.b[k]; else S.cache.b[k]=v; } return S.cache.b[k]; };
+window.addEventListener("beforeunload", e=>{ if(Object.keys(S.cache.b||{}).length) e.preventDefault(); });
 async function tabCargar(p, panel){
   const org = p.organizaciones || {};
   const real = !org.es_demo;
-  const { data:cat } = await sb.rpc("catalogo_familias");
+  const [{ data:cat }, { data:hay, error:eh }] = await Promise.all([ sb.rpc("catalogo_familias"), sb.from("lineas").select("*, documentos(numero,tipo)").eq("proyecto_id",p.id) ]);
+  if(eh) return panel.innerHTML=`<div class="card err">${esc(eh.message)}</div>`;
+  const conLote = (hay||[]).filter(l=>l.lote).sort((a,b)=>String(b.creado).localeCompare(String(a.creado)));
+  const ultimo = conLote.length ? conLote.filter(l=>l.lote===conLote[0].lote) : [];
   const fams = (cat||[]).map(c=>c.familia);
-  panel.innerHTML = `<div class="grid g2">
+  panel.innerHTML = `<div>
     <div class="card"><h2>1 · NDA y acceso del cliente</h2>
       ${real ? (org.nda_firmado ? `<p><span class="pill confirmado">NDA firmado</span></p>` : `<p><span class="pill alta">Sin NDA</span> No se pueden cargar documentos ni dar acceso.</p><button class="btn" id="nda">Marcar NDA firmado (ya lo tengo firmado)</button>`) : `<p class="msg">Organización de demostración.</p>`}
       <form id="fa" class="frm" style="margin-top:14px"><label>Correo del cliente<input type="email" name="email" required placeholder="cliente@empresa.es"></label><label>Nombre<input name="nombre" placeholder="Opcional"></label><button class="btn">Dar acceso (verá solo su organización)</button><div class="msg" id="fam"></div></form>
       <p class="msg">El cliente entra en app.brainstreaming.tech con su correo y un enlace; sin contraseña.</p>
     </div>
-    <div class="card"><h2>3 · Sorpresas del evento</h2>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>2 · Pegar líneas desde Excel</h2>
+    <p class="msg">Copia las filas en Excel (con o sin cabecera) y pégalas aquí. Columnas en este orden si no hay cabecera: <span class="mono">${COLS.join(" · ")}</span>. «tipo» = compra (coste) o venta (ingreso). Los documentos se crean por su número y proveedor, y las sedes por su nombre. «3.600» son tres mil seiscientos y las fechas van en día/mes/año. <b>Precios siempre sin IVA.</b></p>
+    <p class="msg"><b>origen</b> es la prueba que verá el cliente: «línea 4», «página 2». <b>tipo_documento</b>: pon presupuesto_proveedor en los presupuestos; si hay factura de la misma partida, el presupuesto no suma. Si el proveedor facturó otra cosa, te preguntará en «Líneas y documentos». <b>Entradas, accesos y cashless:</b> familia ENTRADAS_ACCESOS, con la comisión en euros por entrada y el porcentaje en la descripción.</p>
+    <textarea id="tx" rows="8" placeholder="tipo	familia	descripcion	proveedor	cantidad	unidad	dias	precio_unit	documento">${esc(borrador("tx"+p.id)||"")}</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="prev">Previsualizar</button><button class="btn pri" id="imp" disabled>Importar y recalcular avisos</button><a class="btn ghost" href="#/p/${p.id}/cierre">Ver cierre</a></div>
+    <div id="pv" style="margin-top:12px"></div>${ultimo.length?`<p class="msg" id="ult">Última importación: ${ultimo.length} línea${ultimo.length>1?"s":""}, ${new Date(ultimo[0].creado).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}. <button class="btn sm" id="deshacer">Deshacerla</button></p>`:""}
+    <details style="margin-top:10px"><summary class="msg">Familias de la base de precios (${fams.length}) y unidades</summary><div class="msg mono" style="line-height:1.8">${(cat||[]).map(c=>`${esc(c.familia)} <span style="opacity:.6">(${(c.unidades||[]).map(esc).join(", ")})</span>`).join("<br>")}</div></details>
+  </div>
+    <div class="card" style="margin-top:14px"><h2>3 · Sorpresas del evento</h2>
       <form id="fi" class="frm"><label>Qué pasó<input name="titulo" required placeholder="Ej.: segundo grupo electrógeno a última hora"></label><label>Detalle<input name="detalle"></label>
       <div class="grid g2"><label>Importe estimado (€)<input name="importe_est" type="number" step="0.01"></label><label>Quién lo paga<select name="asume"><option value="nosotros">nosotros</option><option value="proveedor">proveedor</option><option value="recinto">recinto</option><option value="seguro">seguro</option><option value="no_se">sin decidir</option></select></label></div>
       <button class="btn">Añadir sorpresa</button><div class="msg" id="fim"></div></form>
     </div>
-  </div>
-  <div class="card" style="margin-top:14px"><h2>2 · Pegar líneas desde Excel</h2>
-    <p class="msg">Copia las filas en Excel (con o sin cabecera) y pégalas aquí. Columnas en este orden si no hay cabecera: <span class="mono">${COLS.join(" · ")}</span>. «tipo» = compra (coste) o venta (ingreso). Los documentos se crean por su número y las sedes por su nombre. Decimales con coma o punto.</p>
-    <p class="msg"><b>origen</b> es la prueba que verá el cliente: «línea 4», «página 2». <b>tipo_documento</b>: pon presupuesto_proveedor en los presupuestos; si hay factura del mismo proveedor, el presupuesto se compara pero no suma. <b>Entradas, accesos y cashless:</b> familia ENTRADAS_ACCESOS, con la comisión en euros por entrada y el porcentaje en la descripción.</p>
-    <textarea id="tx" rows="8" placeholder="tipo	familia	descripcion	proveedor	cantidad	unidad	dias	precio_unit	documento"></textarea>
-    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="prev">Previsualizar</button><button class="btn pri" id="imp" disabled>Importar y recalcular avisos</button><a class="btn ghost" href="#/p/${p.id}/cierre">Ver cierre</a></div>
-    <div id="pv" style="margin-top:12px"></div>
-    <details style="margin-top:10px"><summary class="msg">Familias de la base de precios (${fams.length}) y unidades</summary><div class="msg mono" style="line-height:1.8">${(cat||[]).map(c=>`${esc(c.familia)} <span style="opacity:.6">(${(c.unidades||[]).map(esc).join(", ")})</span>`).join("<br>")}</div></details>
-  </div>`;
+`;
   const nda = $("#nda"); if(nda) nda.onclick = async ()=>{ if(!confirm("¿Confirmas que el NDA con esta organización está firmado por ambas partes?")) return; const { error } = await sb.rpc("marcar_nda",{ oid: org.id, firmado: true }); if(error) alert(error.message); else renderProyecto(p.id,"cargar"); };
   $("#fa").onsubmit = async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target).entries()); $("#fam").className="msg"; $("#fam").textContent="Creando acceso…";
     const { data, error } = await sb.functions.invoke("invitar-cliente", { body:{ email:f.email, nombre:f.nombre||undefined, org_id: org.id } });
@@ -191,27 +263,32 @@ async function tabCargar(p, panel){
   $("#fi").onsubmit = async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target).entries());
     const { error } = await sb.from("incidencias").insert({ proyecto_id:p.id, titulo:f.titulo, detalle:f.detalle||null, importe_est:f.importe_est?Number(f.importe_est):null, asume:f.asume, estado:"abierta" });
     $("#fim").className = error?"msg err":"msg"; $("#fim").textContent = error?error.message:"Añadida. Se verá en «Mes · avisos y sorpresas»."; if(!error) e.target.reset(); };
+  $("#tx").oninput = e=>{ borrador("tx"+p.id, e.target.value.trim()?e.target.value:null); $("#pv").innerHTML=""; $("#imp").disabled=true; };
   let filas = [];
+  const listo = ()=>{ const van = filas.filter(r=>!r.repetida || $("#rep")?.checked); $("#imp").disabled = !van.length || filas.some(r=>r.mal.length) || !$("#siniva")?.checked; return van; };
   $("#prev").onclick = ()=>{
-    filas = parsePegado($("#tx").value);
-    const malas = filas.filter(f=>!f.descripcion);
-    const raras = filas.filter(f=>f.familia && !fams.includes(f.familia.toUpperCase()));
-    const sinTipo = new Set(filas.filter(f=>f.documento && !f.tipo_documento && !/^(v|i)/i.test(f.tipo||"")).map(f=>f.documento));
-    const sinOrigen = filas.filter(f=>f.documento && !f.origen).length;
-    const tot = filas.reduce((a,f)=>{ const imp=(parseFloat((f.cantidad||"1").replace(",","."))||0)*(parseFloat((f.dias||"1").replace(",","."))||0)*(parseFloat((f.precio_unit||"0").replace(",","."))||0); if((f.tipo||"compra").toLowerCase().startsWith("v")||/ingreso/i.test(f.tipo||"")) a.v+=imp; else a.c+=imp; return a; },{c:0,v:0});
-    $("#pv").innerHTML = `<p class="msg">${filas.length} filas · costes ${eur(tot.c)} · ingresos ${eur(tot.v)}${malas.length?` · <span class="neg">${malas.length} sin descripción (se rechazarán)</span>`:""}${raras.length?` · <span class="mid">${raras.length} con familia fuera de la base (sin comparación de precio)</span>`:""}</p>
-    ${sinTipo.size?`<p class="msg mid">Sin tipo_documento: ${[...sinTipo].map(esc).join(", ")}. Si son nuevos, se guardarán como factura y sumarán. Si alguno es un presupuesto, indícalo.</p>`:""}
-    ${sinOrigen?`<p class="msg mid">${sinOrigen} filas sin origen. Hará falta en las que salgan en la hoja del cliente.</p>`:""}
-    <div style="overflow:auto;max-height:320px"><table><tr>${COLS.slice(0,9).map(c=>`<th>${c}</th>`).join("")}</tr>${filas.slice(0,50).map(f=>`<tr>${COLS.slice(0,9).map(c=>`<td class="${["cantidad","dias","precio_unit"].includes(c)?"n":""}${c==="familia"&&f.familia&&!fams.includes(f.familia.toUpperCase())?" mid":""}">${esc(f[c]||"")}</td>`).join("")}</tr>`).join("")}</table></div>`;
-    $("#imp").disabled = !filas.length || malas.length>0;
+    const pg = parsePegado($("#tx").value); filas = revisarFilas(pg.filas, hay||[], fams);
+    if(!filas.length){ $("#pv").innerHTML = `<p class="msg">No hay filas. Copia el rango en Excel y pégalo arriba.</p>`; $("#imp").disabled=true; return; }
+    const suma = t => filas.filter(r=>r.tipo===t && !r.repetida).reduce((a,r)=>a+(r.importe||0),0), mal=filas.filter(r=>r.mal.length).length, dud=filas.filter(r=>r.duda.length&&!r.mal.length).length, rep=filas.filter(r=>r.repetida).length;
+    $("#pv").innerHTML = `<p class="msg"><b>Compara estos totales con el papel.</b> ${filas.length} filas · costes ${eur2(suma("compra"))} · ingresos ${eur2(suma("venta"))}${mal?` · <span class="neg">${mal} con fallo: corrígelas para poder importar</span>`:""}${dud?` · <span class="mid">${dud} para mirar</span>`:""}</p>
+    ${pg.faltan.length?`<p class="msg neg">No encuentro la columna ${pg.faltan.map(esc).join(", ")}. Revisa la cabecera.</p>`:""}
+    ${pg.ignoradas.length?`<p class="msg mid">Columnas que no se usan: ${pg.ignoradas.map(esc).join(", ")}.</p>`:""}
+    <div style="overflow:auto;max-height:420px"><table><tr><th>Fila</th><th>Partida</th><th class="n">Cant.</th><th class="n">Días</th><th class="n">Precio</th><th class="n">Importe</th><th>Documento</th></tr>${filas.map(r=>`<tr><td>${r.n}</td><td>${esc(r.f.descripcion||"—")}<div class="meta" style="color:var(--tx2);font-size:12px">${esc(r.tipo==="venta"?"Ingreso":"Coste")}${r.f.familia?" · "+esc(r.f.familia):""}${r.f.proveedor?" · "+esc(r.f.proveedor):""}</div>${r.mal.length?`<div class="msg neg">${esc(r.mal.join(" · "))}</div>`:""}${r.repetida?`<div class="msg mid">Ya está en este evento</div>`:""}${r.duda.length?`<div class="msg mid">${esc(r.duda.join(" · "))}</div>`:""}</td><td class="n">${num(r.q)} ${esc(r.f.unidad||"ud")}</td><td class="n">${num(r.di)}</td><td class="n">${eur2(r.pu)}</td><td class="n">${eur2(r.importe)}</td><td>${r.f.documento?`<span class="mono">${esc(r.f.documento)}</span><div class="meta" style="color:var(--tx2);font-size:12px">${esc(TDOC[norma(r.f.tipo_documento)]||"")}${r.fecha?" "+fecha(r.fecha):""}</div>`:"—"}</td></tr>`).join("")}</table></div>
+    <div class="frm">${rep?`<label class="chk"><input type="checkbox" id="rep"> Importar también las ${rep} que ya están (se sumarían otra vez)</label>`:""}
+    <label class="chk"><input type="checkbox" id="siniva"> He comprobado que los precios van sin IVA</label></div>`;
+    $("#siniva").onchange = listo; if(rep) $("#rep").onchange = listo; listo();
   };
+  const deshacer = async ids=>{ if(!confirm(`Se borrarán ${ids.length} líneas de este evento y se recalcularán los avisos. No se puede recuperar. ¿Seguir?`)) return; const { error } = await sb.rpc("borrar_lineas",{ ids }); if(error) return alert(error.message); tabCargar(p, panel); };
+  const du = $("#deshacer"); if(du) du.onclick = ()=>deshacer(ultimo.map(l=>l.id));
   $("#imp").onclick = async ()=>{
-    $("#imp").disabled = true; $("#pv").insertAdjacentHTML("afterbegin", `<p class="msg" id="impm">Importando…</p>`);
-    const { data, error } = await sb.rpc("importar_lineas", { pid:p.id, filas });
-    if(error){ $("#impm").className="msg err"; $("#impm").textContent=error.message; $("#imp").disabled=false; return; }
-    const { data:n } = await sb.rpc("calcular_avisos", { pid:p.id });
-    $("#impm").textContent = `Importadas ${data.lineas} líneas · ${data.documentos_nuevos} documentos nuevos · ${n??0} avisos nuevos. `; $("#impm").insertAdjacentHTML("beforeend", `<a href="#/p/${p.id}/cierre">Ver el cierre →</a>`);
-    $("#tx").value=""; filas=[];
+    const van = listo(); if($("#imp").disabled) return;
+    $("#imp").disabled = true; $("#pv").insertAdjacentHTML("afterbegin", `<p class="msg" id="impm" role="status">Importando…</p>`);
+    const { data, error } = await sb.rpc("importar_lineas", { pid:p.id, filas: van.map(r=>({ ...r.f, tipo:r.tipo, cantidad:conComa(r.q), dias:conComa(r.di), precio_unit:conComa(r.pu), fecha_documento:r.fecha||"", repetida:r.repetida?"si":"" })) });
+    if(error){ $("#impm").className="msg err"; $("#impm").textContent="No se ha importado nada. "+error.message; $("#imp").disabled=false; return; }
+    borrador("tx"+p.id, null);
+    const { data:n, error:ea } = await sb.rpc("calcular_avisos", { pid:p.id });
+    await tabCargar(p, panel);
+    $("#pv").innerHTML = `<p class="msg" role="status">Importadas ${data.lineas} líneas · ${data.documentos_nuevos} documentos nuevos${data.repetidas?` · ${data.repetidas} repetidas que no se han cargado`:""} · ${ea?`<span class="neg">los avisos no se han calculado: ${esc(ea.message)}</span>`:`${n??0} avisos nuevos`}. <a href="#/p/${p.id}/lineas">Revisar las líneas →</a></p>`;
   };
 }
 
@@ -346,8 +423,16 @@ async function tabHoja(p, panel){
   const cita = l => { const d=docs[l.documento_id]; return `<span class="h-nw">${esc(d?.numero||"sin documento")}</span>${l.origen?", "+esc(/^\d+$/.test(l.origen)?"línea "+l.origen:l.origen):""}`; };
   const n1 = (n,uno,varios)=>`${n} ${n===1?uno:varios}`;
   const recuento = `${filas.length?`${n1(filas.length,"partida señalada","partidas señaladas")}.`:"No se ha señalado ninguna partida."} Este evento tiene ${n1(cob.partidas??0,"partida","partidas")} de coste. ${cob.comparadas?`${n1(cob.comparadas,"se ha podido comparar","se han podido comparar")} con precios de referencia.`:"Ninguna se ha podido comparar con precios de referencia."}${cob.sin_referencia&&cob.comparadas?` Las demás (${cob.sin_referencia}) no tienen referencia suficiente: no se dice si son caras o no.`:""}`;
-  const guardada = rh.data||{};
+  const guardada = borrador("h"+p.id) || rh.data || {};
+  // El plan se queda como estaba si después cambian líneas o avisos: la hoja no puede mezclar las dos cosas.
+  const holgura = 1 + conf.reduce((s,a)=>{ const l=linea[a.linea_id]; return s+(l?0.005*Number(l.cantidad)*Number(l.dias):0); },0);
+  const planViejo = !!plan && (Math.abs(Number(plan.costes_previstos)-(Number(c.costes)-suma))>holgura || Math.abs(Number(plan.ingresos_previstos)-Number(c.ingresos))>1);
+  const porDecidir = (c.por_decidir||[]).length, vacia = !(rl.data||[]).length;
+  const noPDF = vacia || !!sinProbar.length || planViejo || !!porDecidir;
   const avisosAdmin = [
+    vacia ? "Este evento no tiene líneas: no hay hoja que sacar." : "",
+    porDecidir ? `${porDecidir} partida${porDecidir>1?"s":""} de presupuesto sin decidir si suma${porDecidir>1?"n":""}. Decídelo en «Líneas y documentos» para poder guardar el PDF.` : "",
+    planViejo ? "El plan es anterior a los últimos cambios y sus cifras no coinciden. Actualízalo para poder guardar el PDF." : "",
     det.length ? `${det.length} aviso${det.length>1?"s":""} por revisar: saldrá${det.length>1?"n":""} como «Por revisar» y no cuenta${det.length>1?"n":""}. Lo normal es confirmarlos o descartarlos antes de enviar.` : "",
     notas ? `${notas} orientativo${notas>1?"s":""} sin decidir: no sale${notas>1?"n":""} en la hoja.` : "",
     pl ? "" : "Todavía no hay plan: la hoja saldrá sin «Lo que te va a quedar». Genéralo en la pestaña Plan.",
@@ -360,14 +445,15 @@ async function tabHoja(p, panel){
     <p class="msg">Escribe los puntos, guarda y pulsa «Guardar como PDF». En la ventana de impresión elige «Guardar como PDF», tamaño A4 y sin encabezados ni pies.</p>
     ${avisosAdmin.map(t=>`<p class="msg mid">${esc(t)}</p>`).join("")}
     ${sinProbar.length?`<form id="h-pru" class="frm">${sinProbar.map(l=>docs[l.documento_id]?.numero?`<label>Dónde está «${esc(l.descripcion)}» en ${esc(docs[l.documento_id].numero)}<input data-l="${esc(l.id)}" maxlength="120" placeholder="línea 4, página 2…"></label>`:`<p class="msg neg">«${esc(l.descripcion)}» no tiene documento. Descarta el aviso o importa la partida con su documento.</p>`).join("")}<button class="btn">Guardar las pruebas</button></form>`:""}
+    ${planViejo?`<button class="btn" id="h-plan">Actualizar el plan</button>`:""}
     <div class="frm"><label>Comentario tuyo para el cliente (opcional)<textarea id="h-com" rows="3" maxlength="1200">${esc(guardada.comentario||"")}</textarea></label>
     <label>Qué dejar por escrito antes de firmar (un punto por línea)<textarea id="h-pun" rows="7" maxlength="4000">${esc(guardada.puntos||"")}</textarea></label></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="h-prop">Proponer puntos con los datos</button><button class="btn" id="h-save">Guardar</button><button class="btn pri" id="h-pdf" ${sinProbar.length?"disabled":""}>Guardar como PDF</button></div><div class="msg" id="h-msg" role="status"></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="h-prop">Proponer puntos con los datos</button><button class="btn" id="h-save">Guardar</button><button class="btn pri" id="h-pdf" ${noPDF?"disabled":""}>Guardar como PDF</button></div><div class="msg" id="h-msg" role="status"></div></div>
   <article class="hoja" id="hoja" aria-label="Vista previa de la hoja">
     <header class="h-cab"><div><p class="h-marca">Brain Streaming</p><p class="h-tipo">Hoja de revisión</p></div><p class="h-fecha">${new Date().toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})}</p></header>
     ${demo?`<p class="h-demo">Ejemplo con datos ficticios. Ninguna cifra corresponde a un cliente real.</p>`:""}
     <h2 class="h-t">${esc(p.nombre)}</h2>
-    <p class="h-s">${esc(p.organizaciones?.nombre||"")} · ${fecha(p.fecha_inicio)}${p.fecha_fin&&p.fecha_fin!==p.fecha_inicio?" a "+fecha(p.fecha_fin):""} · ${(rd.data||[]).length} documentos y ${(rl.data||[]).length} líneas revisadas</p>
+    <p class="h-s">${esc(p.organizaciones?.nombre||"")} · ${fecha(p.fecha_inicio)}${p.fecha_fin&&p.fecha_fin!==p.fecha_inicio?" a "+fecha(p.fecha_fin):""} · ${(rd.data||[]).length} documentos y ${(rl.data||[]).length} líneas revisadas · Importes sin IVA</p>
     <section><h3>Lo que te quedó</h3>
       <div class="h-kpis"><div><span>Entró</span><b>${eurH(c.ingresos)}</b></div><div><span>Salió</span><b>${eurH(c.costes)}</b></div><div class="on"><span>Quedó</span><b>${eurH(c.resultado)}</b></div><div><span>De más, confirmado</span><b>${eurH(suma)}</b></div></div>
       <p>${suma>0?`Con esas partidas a precio de referencia y sin repetir ninguna, habrían quedado <b>${eurH(Number(c.resultado)+suma)}</b>.`:"No hay ninguna partida confirmada."}</p>
@@ -381,9 +467,10 @@ async function tabHoja(p, panel){
   const com = $("#h-com"), pun = $("#h-pun"), msg = t=>{ $("#h-msg").textContent=t; };
   const puntos = ()=> pun.value.split("\n").map(x=>x.replace(/^\s*(?:[-•·]|\d+[.)])\s+/,"").trim()).filter(Boolean);
   const ver = ()=>{ $("#h-vcom").textContent = com.value.trim(); $("#h-vcom").hidden = !com.value.trim(); const ps=puntos(); $("#h-vpun").innerHTML = ps.map(x=>`<li>${entero(esc(x))}</li>`).join(""); $("#h-spun").hidden = !ps.length; };
-  com.oninput = pun.oninput = ()=>{ ver(); msg("Cambios sin guardar."); }; ver();
-  $("#h-prop").onclick = ()=>{ const ya=puntos(); const nuevos=proponerPuntos(conf,inc,Object.fromEntries(Object.entries(linea).filter(([k])=>!noCuenta.has(k))),docs).filter(x=>!ya.includes(x)); pun.value=[...ya,...nuevos].join("\n"); ver(); msg(nuevos.length?`${nuevos.length} puntos propuestos: repásalos y guarda.`:"No hay puntos nuevos que proponer."); };
-  const guardar = async ()=>{ const hoja={ comentario:com.value.trim(), puntos:pun.value.trim() }; const { data, error } = await sb.from("hojas_revision").upsert({ proyecto_id:p.id, comentario:hoja.comentario, puntos:hoja.puntos, actualizado:new Date().toISOString() }, { onConflict:"proyecto_id" }).select("proyecto_id"); if(error||!data?.length){ msg("No se ha guardado: "+(error?.message||"sin permiso")); return false; } msg("Guardado."); return true; };
+  com.oninput = pun.oninput = ()=>{ borrador("h"+p.id,{ comentario:com.value, puntos:pun.value }); ver(); msg("Cambios sin guardar."); }; ver(); if(borrador("h"+p.id)) msg("Cambios sin guardar.");
+  const hp = $("#h-plan"); if(hp) hp.onclick = async ()=>{ hp.disabled=true; const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:pl.nombre, colchon:Number(pl.colchon_pct) }); if(error){ msg("No se ha actualizado: "+error.message); hp.disabled=false; } else tabHoja(p, panel); };
+  $("#h-prop").onclick = ()=>{ const ya=puntos(); const nuevos=proponerPuntos(conf,inc,Object.fromEntries(Object.entries(linea).filter(([k])=>!noCuenta.has(k))),docs).filter(x=>!ya.includes(x)); pun.value=[...ya,...nuevos].join("\n"); if(nuevos.length) borrador("h"+p.id,{ comentario:com.value, puntos:pun.value }); ver(); msg(nuevos.length?`${nuevos.length} puntos propuestos: repásalos y guarda.`:"No hay puntos nuevos que proponer."); };
+  const guardar = async ()=>{ const hoja={ comentario:com.value.trim(), puntos:pun.value.trim() }; const { data, error } = await sb.from("hojas_revision").upsert({ proyecto_id:p.id, comentario:hoja.comentario, puntos:hoja.puntos, actualizado:new Date().toISOString() }, { onConflict:"proyecto_id" }).select("proyecto_id"); if(error||!data?.length){ msg("No se ha guardado: "+(error?.message||"sin permiso")); return false; } borrador("h"+p.id,null); msg("Guardado."); return true; };
   $("#h-save").onclick = guardar;
   const fp = $("#h-pru"); if(fp) fp.onsubmit = async e=>{ e.preventDefault();
     for(const i of fp.querySelectorAll("input[data-l]")){ const v=i.value.trim(); if(!v) continue;
@@ -399,14 +486,32 @@ async function tabLineas(p, panel, admin){
     sb.from("documentos").select("*").eq("proyecto_id",p.id).order("fecha"),
     sb.rpc("cierre_proyecto",{ pid:p.id }) ]);
   if(e1||e2||e3) return panel.innerHTML=`<div class="card err">${esc((e1||e2||e3).message)}</div>`;
-  const noCuenta = new Set(ci?.no_cuentan||[]);
+  const noCuenta = new Set(ci?.no_cuentan||[]), decidir = new Set(ci?.por_decidir||[]);
   const compra = (ls||[]).filter(l=>l.tipo==="compra"), venta=(ls||[]).filter(l=>l.tipo==="venta");
-  const tdoc = {presupuesto_proveedor:"Presupuesto proveedor",presupuesto_venta:"Presupuesto de venta",factura_recibida:"Factura recibida",factura_emitida:"Factura emitida",liquidacion:"Liquidación",otro:"Otro"};
-  const row = l => `<tr><td>${esc(l.descripcion)}<div class="meta" style="color:var(--tx2);font-size:12px">${esc(l.familia)}${l.proveedor?" · "+esc(l.proveedor):""}${l.documentos?" · "+esc(l.documentos.numero)+(l.origen?", "+esc(l.origen):""):" · sin documento"}${noCuenta.has(l.id)?` <span class="pill">Presupuesto ya facturado: no suma</span>`:""}</div></td><td class="n">${l.cantidad} ${esc(l.unidad)} × ${l.dias} d</td><td class="n">${eur2(l.precio_unit)}</td><td class="n">${eur(l.importe)}</td></tr>`;
-  panel.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>Documentos (${docs?.length||0})</h2><table><tr><th>Tipo</th><th>Número</th><th>Fecha</th><th>Tercero</th><th class="n">Base</th><th class="n">Total</th><th>Estado</th></tr>${(docs||[]).map(d=>`<tr><td>${tdoc[d.tipo]||esc(d.tipo)}</td><td class="mono">${esc(d.numero||"")}</td><td>${fecha(d.fecha)}</td><td>${esc(d.tercero||"")}</td><td class="n">${eur2(d.base)}</td><td class="n">${eur2(d.total)}</td><td><span class="pill">${esc(d.estado)}</span></td></tr>`).join("")||`<tr><td colspan="7" class="msg">Ningún documento.</td></tr>`}</table>
-  <p class="msg">Los archivos se guardan en un almacén privado por organización (bucket «documentos»). En v0 los vuelca Diego; en v1 los subirás tú desde aquí.</p></div>
-  <div class="grid g2"><div class="card"><h2>Costes (${compra.length})</h2><table><tr><th>Partida</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr>${compra.map(row).join("")}</table></div>
-  <div class="card"><h2>Ingresos (${venta.length})</h2><table><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr>${venta.map(row).join("")}</table></div></div>`;
+  const row = l => `<tr><td>${esc(l.descripcion)}<div class="meta" style="color:var(--tx2);font-size:12px">${esc(l.familia)}${l.proveedor?" · "+esc(l.proveedor):""}${l.documentos?" · "+esc(l.documentos.numero)+(l.origen?", "+esc(l.origen):""):" · sin documento"}${noCuenta.has(l.id)?` <span class="pill">${l.cuenta==="no"?"Marcada para que no sume":"Presupuesto ya facturado: no suma"}</span>`:""}</div>${admin&&decidir.has(l.id)?`<div class="msg mid">Este proveedor ya ha facturado, pero no veo esta partida en sus facturas. Ahora suma.</div><button class="btn sm" data-c="si" data-l="${esc(l.id)}">Es un gasto aparte: suma</button> <button class="btn sm" data-c="no" data-l="${esc(l.id)}">Ya está en la factura: no suma</button>`:""}${admin?`<div style="margin-top:4px"><button class="btn sm" data-ed="${esc(l.id)}" aria-label="Editar ${esc(l.descripcion)}">Editar</button> <button class="btn sm" data-del="${esc(l.id)}" aria-label="Borrar ${esc(l.descripcion)}">Borrar</button></div>`:""}</td><td class="n">${l.cantidad} ${esc(l.unidad)} × ${l.dias} d</td><td class="n">${eur2(l.precio_unit)}</td><td class="n">${eur(l.importe)}</td></tr>`;
+  panel.innerHTML = `<div id="ed"></div>${admin&&decidir.size?`<div class="card" style="margin-bottom:14px"><p class="msg mid">${decidir.size} partida${decidir.size>1?"s":""} de presupuesto por decidir. Están marcadas abajo, en Costes o Ingresos.</p></div>`:""}<div class="card" style="margin-bottom:14px"><h2>Documentos (${docs?.length||0})</h2><div style="overflow-x:auto"><table><tr><th>Tipo</th><th>Número</th><th>Fecha</th><th>Tercero</th><th class="n">Base</th><th class="n">Total</th><th>Estado</th></tr>${(docs||[]).map(d=>`<tr><td>${TDOC[d.tipo]||esc(d.tipo)}${admin?` <button class="btn sm" data-doc="${esc(d.id)}" aria-label="Editar documento ${esc(d.numero||"")}">Editar</button>`:""}</td><td class="mono">${esc(d.numero||"")}</td><td>${fecha(d.fecha)}</td><td>${esc(d.tercero||"")}</td><td class="n">${eur2(d.base)}</td><td class="n">${eur2(d.total)}</td><td><span class="pill">${esc(d.estado)}</span></td></tr>`).join("")||`<tr><td colspan="7" class="msg">Ningún documento.</td></tr>`}</table></div>
+</div>
+  <div class="grid g2"><div class="card"><h2>Costes (${compra.length})</h2><div style="overflow-x:auto"><table><tr><th>Partida</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr>${compra.map(row).join("")}</table></div></div>
+  <div class="card"><h2>Ingresos (${venta.length})</h2><div style="overflow-x:auto"><table><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr>${venta.map(row).join("")}</table></div></div></div>`;
+  if(!admin) return;
+  const otra = ()=>tabLineas(p, panel, admin), ed = $("#ed");
+  const formu = (titulo, campos, nota, enviar)=>{
+    ed.innerHTML = `<form class="card frm" id="fe" style="margin-bottom:14px"><h2>${esc(titulo)}</h2><div class="g2 grid">${campos.map(([k,l,v,op])=>`<label>${l}${op?`<select name="${k}">${Object.entries(op).map(([a,b])=>`<option value="${a}" ${a===(v||"")?"selected":""}>${b}</option>`).join("")}</select>`:`<input name="${k}" value="${esc(v??"")}">`}</label>`).join("")}</div><p class="msg">${nota}</p><div style="display:flex;gap:8px"><button class="btn pri">Guardar</button><button type="button" class="btn" id="fec">Cancelar</button></div><div class="msg" id="fem" role="status"></div></form>`;
+    ed.scrollIntoView({ block:"start" }); $("#fe input").focus({ preventScroll:true }); $("#fec").onclick = ()=>{ ed.innerHTML=""; };
+    $("#fe").onsubmit = async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target).entries()), malo=campos.find(([k])=>["cantidad","dias","precio_unit"].includes(k)&&leerNumero(f[k]).v==null) || campos.find(([k])=>k==="fecha"&&leerFecha(f[k]).mal);
+      if(malo){ $("#fem").className="msg err"; $("#fem").textContent=`No se entiende «${f[malo[0]]}» en ${malo[1].toLowerCase()}.`; return; }
+      const cambios = Object.fromEntries(campos.filter(([k,,v])=>f[k]!==String(v??"")).map(([k])=>[k,f[k]]));
+      if(!Object.keys(cambios).length){ ed.innerHTML=""; return; }
+      const { error } = await enviar(cambios, f); if(error){ $("#fem").className="msg err"; $("#fem").textContent="No se ha guardado: "+error.message; } else otra(); };
+  };
+  const de = id => (ls||[]).find(l=>l.id===id);
+  panel.querySelectorAll("[data-c]").forEach(b=>b.onclick = async ()=>{ b.disabled=true; const { error } = await sb.rpc("editar_linea",{ lid:b.dataset.l, d:{ cuenta:b.dataset.c } }); if(error){ alert(error.message); b.disabled=false; } else otra(); });
+  panel.querySelectorAll("[data-del]").forEach(b=>b.onclick = async ()=>{ const l=de(b.dataset.del); if(!confirm(`¿Borrar «${l.descripcion}» (${eur2(l.importe)})? No se puede recuperar.`)) return; const { error } = await sb.rpc("borrar_lineas",{ ids:[l.id] }); if(error) alert(error.message); else otra(); });
+  panel.querySelectorAll("[data-ed]").forEach(b=>b.onclick = ()=>{ const l=de(b.dataset.ed);
+    formu(`Editar «${l.descripcion}»`, [["descripcion","Descripción",l.descripcion],["familia","Familia",l.familia],["proveedor","Proveedor",l.proveedor],["cantidad","Cantidad",conComa(l.cantidad)],["unidad","Unidad",l.unidad],["dias","Días",conComa(l.dias)],["precio_unit","Precio sin IVA",conComa(l.precio_unit)],["origen","Dónde está en el documento",l.origen],["cuenta","¿Suma?",l.cuenta,{"":"Automático",si:"Sí, siempre",no:"No"}]],
+      "Si cambias descripción, familia, unidad, cantidad, días o precio, su aviso se calcula de nuevo y tendrás que volver a decidirlo.", cambios=>sb.rpc("editar_linea",{ lid:l.id, d:cambios })); });
+  panel.querySelectorAll("[data-doc]").forEach(b=>b.onclick = ()=>{ const d=(docs||[]).find(x=>x.id===b.dataset.doc); const dia=d.fecha?d.fecha.split("-").reverse().join("/"):"";
+    formu(`Editar documento ${d.numero||""}`, [["numero","Número",d.numero],["tipo","Tipo",d.tipo,TDOC],["fecha","Fecha (día/mes/año)",dia],["tercero","Proveedor o cliente",d.tercero]], "El tipo decide si sus líneas suman: un presupuesto con factura de la misma partida no suma.", (_,f)=>sb.rpc("editar_documento",{ did:d.id, d:f })); });
 }
 
 boot();
