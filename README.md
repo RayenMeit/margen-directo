@@ -4,11 +4,12 @@ Interfaz de «Partida a Partida», la herramienta de Brain Streaming que compara
 
 ## Seguridad del front (24/11/2026)
 
-- Sin CDN: `supabase-js` 2.49.1 (UMD) y las fuentes van en `vendor/`, servidas desde este dominio. `vendor/supabase-js-2.49.1.umd.js` lleva integridad SRI (`sha384`) en `index.html`. Su nombre lleva la versión: si se actualiza, fichero nuevo y huella nueva, calculada sobre lo confirmado en git (`.gitattributes` impide que Windows cambie los finales de línea):
+- Sin CDN: `supabase-js` 2.121.0 (UMD, MIT, de npm) y las fuentes van en `vendor/`, servidas desde este dominio. `vendor/supabase-js-2.121.0.umd.js` lleva integridad SRI (`sha384`) en `index.html`. Su nombre lleva la versión: si se actualiza, fichero nuevo y huella nueva, calculada sobre lo confirmado en git (`.gitattributes` impide que Windows cambie los finales de línea):
   `git show HEAD:vendor/supabase-js-X.Y.Z.umd.js | openssl dgst -sha384 -binary | openssl base64 -A`
 - `app.js` es del propio dominio y no lleva SRI a propósito: con la caché de GitHub Pages (10 min), un `index.html` viejo con un `app.js` nuevo dejaría la página en blanco.
 - CSP por `<meta>`: solo scripts propios y conexiones a la API de Supabase del proyecto. GitHub Pages no permite cabeceras, así que `frame-ancestors` no se puede aplicar.
 - Todo dato que viene del servidor se pinta escapado con `esc()`.
+- Los errores pasan por `frase()`: se enseñan solo los mensajes que el servidor escribe para el usuario (`raise exception`, código P0001). El detalle técnico va a la consola.
 
 ## Hoja para el cliente (29/12/2026)
 
@@ -17,3 +18,4 @@ Interfaz de «Partida a Partida», la herramienta de Brain Streaming que compara
 - Cada partida señalada lleva documento y línea (`lineas.origen`). Si falta, el PDF queda bloqueado.
 - Presupuesto y factura del mismo proveedor (o de la misma partida): manda la factura. El presupuesto se ve, pero no suma ni genera avisos. Lo decide el servidor (`lineas_no_cuentan`) y llega en `cierre_proyecto().no_cuentan`.
 - El origen de cada referencia está en `avisos_origen`, que solo lee el administrador (RLS). No lo muevas a `avisos`: esa tabla la lee el cliente.
+- Letras de la hoja: Aleo 700 y Poppins 400/600 (OFL), en `vendor/fuentes/`. El PDF espera a que carguen.

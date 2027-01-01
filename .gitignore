@@ -1,0 +1,6 @@
+.env
+.env.*
+*.pem
+*.key
+*.zip
+node_modules/
