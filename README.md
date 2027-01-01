@@ -2,6 +2,13 @@
 
 Interfaz de «Partida a Partida», la herramienta de Brain Streaming que compara cada partida de un evento con precios de referencia. Por dentro (repositorio y funciones) se llama `margen-directo`. Una sola página; los datos viven en Supabase (UE) con inicio de sesión y RLS. Sin datos de clientes en este repositorio.
 
+| Qué | Dónde |
+|---|---|
+| Aplicación privada | Aquí: `index.html`, `app.js`, `vendor/`. Se sirve en app.brainstreaming.tech |
+| Ejemplo público y juego | brainstreaming.tech/demo/ y /juego/. Aquí solo quedan las redirecciones |
+| Base de datos | Supabase. Sus migraciones no están en este repositorio |
+| Tarjetas de LinkedIn | `li/` y rama `tarjetas-li` |
+
 ## Seguridad del front (24/11/2026)
 
 - Sin CDN: `supabase-js` 2.121.0 (UMD, MIT, de npm) y las fuentes van en `vendor/`, servidas desde este dominio. `vendor/supabase-js-2.121.0.umd.js` lleva integridad SRI (`sha384`) en `index.html`. Su nombre lleva la versión: si se actualiza, fichero nuevo y huella nueva, calculada sobre lo confirmado en git (`.gitattributes` impide que Windows cambie los finales de línea):

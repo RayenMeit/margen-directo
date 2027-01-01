@@ -3,73 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://www.googletagmanager.com; font-src 'self'; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'none'; form-action 'none'">
-<script src="redirigir.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<script src="../redirigir.js"></script>
 <noscript><meta http-equiv="refresh" content="0; url=https://brainstreaming.tech/demo/"></noscript>
+<link rel="canonical" href="https://brainstreaming.tech/demo/">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://app.brainstreaming.tech/demo/">
-<meta property="og:title" content="Margen Directo · un festival de ejemplo, revisado">
-<meta property="og:description" content="Antes de cerrar el presupuesto, ves qué partidas superan nuestros precios de referencia. Ejemplo con datos ficticios.">
-<meta property="og:image" content="https://app.brainstreaming.tech/demo/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Vista «Lo que supera la referencia» de un festival de ejemplo: dos avisos confirmados, +972 € y +588 €. Datos ficticios.">
+<meta property="og:url" content="https://brainstreaming.tech/demo/">
+<meta property="og:title" content="Partida a Partida · un festival de ejemplo, revisado">
+<meta property="og:description" content="Compara cada partida de un evento con precios de referencia. Ejemplo con datos ficticios.">
+<meta property="og:image" content="https://brainstreaming.tech/demo/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Ejemplo con datos ficticios de Margen Directo: lo que te quedó del último evento y lo que te va a quedar del siguiente.">
-<title>Lo que entró · Festival Ría Norte 2026 (ejemplo) · Margen Directo</title>
+<title>Partida a Partida · un festival de ejemplo, revisado</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/aleo-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="demo.css">
-<script type="module" src="demo.js"></script>
-<script type="module" src="menu.js"></script>
 </head>
 <body>
-<a class="saltar" href="#contenido">Saltar al contenido</a>
-<header class="cabecera">
-  <div class="bh" id="bh"><div class="bh-in"><a class="bh-brand" href="https://brainstreaming.tech/?utm_source=app&amp;utm_medium=menu"><img class="bh-logo" src="brain-streaming.svg" alt="Brain Streaming" width="212" height="38"></a><div class="bh-links" role="navigation" aria-label="Principal"><a href="https://brainstreaming.tech/cierre/?utm_source=app&amp;utm_medium=menu" data-es="Cierre y plan" data-en="Close &amp; plan">Cierre y plan</a><span class="bh-act" aria-current="page" data-es="Pruébalo" data-en="Try it">Pruébalo</span><a href="https://brainstreaming.tech/recursos/?utm_source=app&amp;utm_medium=menu" data-es="Recursos gratis" data-en="Free resources">Recursos gratis</a><a href="https://brainstreaming.tech/sobre-mi/?utm_source=app&amp;utm_medium=menu" data-es="Sobre mí" data-en="About me">Sobre mí</a></div><button class="bh-burger" type="button" aria-label="Menú" aria-expanded="false" aria-controls="bh-menu"><span></span><span></span><span></span></button></div>
-    <div class="bh-menu" id="bh-menu"><a href="https://brainstreaming.tech/cierre/?utm_source=app&amp;utm_medium=menu" data-es="Cierre y plan" data-en="Close &amp; plan">Cierre y plan</a><span class="bh-act" aria-current="page" data-es="Pruébalo" data-en="Try it">Pruébalo</span><a href="https://brainstreaming.tech/recursos/?utm_source=app&amp;utm_medium=menu" data-es="Recursos gratis" data-en="Free resources">Recursos gratis</a><a href="https://brainstreaming.tech/sobre-mi/?utm_source=app&amp;utm_medium=menu" data-es="Sobre mí" data-en="About me">Sobre mí</a></div></div>
-  <div class="cabecera-in">
-    <p class="ficticio">Ejemplo con datos ficticios</p>
-    <p class="marca">Margen Directo · <span class="proyecto">Festival Ría Norte 2026</span></p>
-    <p class="lema">Lo que te quedó del último evento. Lo que te va a quedar del siguiente.</p>
-    <nav class="vistas" aria-label="Vistas del ejemplo">
-      <a href="#/entra" data-vista="entra">Lo que entró</a>
-      <a href="#/no-cuadra" data-vista="no-cuadra">Lo que supera la referencia</a>
-      <a href="#/queda" data-vista="queda">Lo que queda</a>
-    </nav>
-  </div>
-</header>
-<section class="franja" aria-label="Cifras del ejemplo">
-  <dl class="franja-in">
-    <div class="cifra"><dt>Quedó</dt><dd id="f-quedo">—</dd></div>
-    <div class="cifra"><dt>A precio de referencia</dt><dd id="f-corregido">—</dd></div>
-    <div class="cifra"><dt>Por revisar <span class="nocuenta">(no cuenta)</span></dt><dd id="f-revisar">—</dd></div>
-  </dl>
-  <p class="regla franja-pie">Solo lo confirmado cuenta.</p>
-</section>
-<div class="reinicio" id="bloque-reinicio" hidden><button type="button" class="btn btn-sec" id="reiniciar">Volver al ejemplo original</button></div>
-<main id="contenido" class="contenido">
-  <noscript><p class="nota">Esta demo necesita JavaScript para mostrar el ejemplo.</p></noscript>
-</main>
-<aside class="cierre" id="cierre" aria-labelledby="t-cierre" hidden>
-  <h2 id="t-cierre">Elige un evento, ya hecho o el próximo, y te lo devuelvo revisado en 72 horas, sin coste.</h2>
-  <p>Acuerdo de confidencialidad antes. Las 72 horas cuentan desde que llega la documentación completa. Las previsiones son estimaciones, no garantías.</p>
-  <div class="cierre-acciones">
-    <a class="btn-cierre" href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=boton#empezar" data-destino="boton">Elige un evento</a>
-    <a class="enlace-cierre" href="https://brainstreaming.tech/cierre/?utm_source=demo-margen-directo&amp;utm_medium=demo&amp;utm_campaign=demo-2026-12&amp;utm_content=hablar" data-destino="hablar">Prefiero hablarlo antes</a>
-  </div>
-</aside>
-<p class="vivo" id="anuncio" role="status" aria-live="polite"></p>
-<footer class="pie">
-  <p class="ficticio">Ejemplo con datos ficticios</p>
-  <p>No es contabilidad ni sustituye a la gestoría; solo lo confirmado cuenta.</p>
-  <p><button type="button" class="ck-abrir" id="ck-abrir">Preferencias de cookies</button></p>
-</footer>
+<p>Esta página está ahora en <a href="https://brainstreaming.tech/demo/">brainstreaming.tech/demo/</a>.</p>
 </body>
 </html>
