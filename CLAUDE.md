@@ -34,3 +34,11 @@
 - Nada se importa con filas que tengan fallo, ni sin confirmar que los precios van sin IVA. Lo repetido queda fuera salvo que se marque.
 - Las líneas y los documentos se corrigen con `editar_linea`, `editar_documento` y `borrar_lineas` (recalculan avisos). No actualizar las tablas a mano desde la interfaz, salvo `origen`.
 - Un presupuesto deja de sumar solo si hay factura de la misma partida. Si el proveedor facturó otra cosa, lo decide el administrador (`por_decidir`) y hasta entonces no se puede sacar el PDF.
+## Seguridad (01/01/2027)
+- Sin claves, contraseñas ni tokens en el código. La única clave que puede estar aquí es la publicable de Supabase.
+- Una tabla nueva lleva en la misma migración su RLS, sus políticas y sus permisos. La hace Cowork.
+- Los permisos y los datos se validan en el servidor; lo que compruebe la interfaz es solo comodidad.
+- El usuario ve una frase sencilla si algo falla. El detalle técnico no se enseña.
+- Dependencia nueva: OK de Diego, fichero en vendor/ con SRI, y nombre, versión, origen y licencia en README.md.
+- No se pide ni se guarda un dato personal nuevo sin el OK de Diego.
+- El informe dice cuáles de estas reglas se han comprobado y cómo.
