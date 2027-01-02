@@ -14,6 +14,9 @@
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(vendor/fuentes/space-grotesk-latin-700-normal.woff2) format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fuentes/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(vendor/fuentes/jetbrains-mono-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Aleo";font-style:normal;font-weight:700;font-display:swap;src:url(vendor/fuentes/aleo-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fuentes/poppins-400.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:600;font-display:swap;src:url(vendor/fuentes/poppins-600.woff2) format("woff2")}
 :root{--bg:#0B0D26;--bg2:#121538;--bg3:#1A1E4A;--line:#262B5E;--tx:#E8EAF6;--tx2:#9DA3C7;--ac:#00E676;--ac2:#00B85C;--warn:#FFB300;--bad:#FF5252;--ok:#00E676;--r:12px}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Space Grotesk",system-ui,sans-serif}
 a{color:var(--ac)}button{font:inherit;cursor:pointer}
@@ -61,9 +64,6 @@ textarea{font-family:"JetBrains Mono",monospace;font-size:13px}
 .frm button{margin-top:10px}
 details summary{cursor:pointer}
 /* hoja de revisión para el cliente: papel A4, guía de estilo 2026 */
-@font-face{font-family:"Aleo";font-weight:700;font-display:swap;src:url(demo/fonts/aleo-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Poppins";font-weight:400;font-display:swap;src:url(demo/fonts/poppins-400.woff2) format("woff2")}
-@font-face{font-family:"Poppins";font-weight:600;font-display:swap;src:url(demo/fonts/poppins-600.woff2) format("woff2")}
 .hoja{max-width:794px;margin:0 auto;background:#fff;color:#1B0A26;padding:44px 48px;font:14px/1.5 "Poppins",system-ui,sans-serif}
 .hoja header.h-cab{position:static;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;background:none;border:0;border-bottom:6px solid #00E6AC;padding:0 0 12px;margin:0 0 20px}
 .hoja p{margin:8px 0}.h-marca{font:700 22px/1.1 "Aleo",Georgia,serif;margin:0!important;color:#662181}.h-tipo{margin:2px 0 0!important;font-weight:600}.h-fecha{margin:0!important}
@@ -88,7 +88,7 @@ details summary{cursor:pointer}
   <button class="btn sm ghost" id="logout" hidden>Salir</button>
 </header>
 <main id="app"><div class="card">Cargando…</div></main>
-<script src="vendor/supabase-js-2.49.1.umd.js" integrity="sha384-tuevtT+97g9yLeuT/m52ejUJbc0hzsN6MPLiQEccySreiGjrcgk2tMBJR7/l6HGM" defer></script>
+<script src="vendor/supabase-js-2.121.0.umd.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" defer></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

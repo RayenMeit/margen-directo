@@ -10,6 +10,11 @@ const eur = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{st
 const eur2 = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"}).format(v);
 const pct = v => (v==null||isNaN(v)) ? "—" : new Intl.NumberFormat("es-ES",{maximumFractionDigits:1}).format(v)+" %";
 const esc = s => String(s??"").replace(/[&<>"'`]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
+// Los mensajes que el servidor escribe para el usuario (raise exception: P0001) se enseñan. Lo demás, en la consola y una frase sencilla.
+const frase = e => { if(!e) return ""; if(e.code==="P0001" && e.message) return e.message; console.error(e);
+  if(e.code==="42501") return "No tienes permiso para hacer esto.";
+  if(/fetch|network|load failed/i.test(e.message||"")) return "No hay conexión. Comprueba tu red y vuelve a intentarlo.";
+  return "No se ha podido completar. Vuelve a intentarlo y, si sigue igual, avisa a Brain Streaming."; };
 const fecha = d => d ? new Date(d+"T00:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"short",year:"numeric"}) : "—";
 const HOOK = "Lo que te quedó del último evento. Lo que te va a quedar del siguiente.";
 let S = { user:null, perfil:null, route:{}, cache:{} };
@@ -29,7 +34,7 @@ async function boot2(){
   S.user = session?.user||null;
   if(!S.user){ $("#who").textContent=""; $("#logout").hidden=true; return renderLogin(); }
   const { data:perfil, error } = await sb.from("perfiles").select("id,rol,nombre,org_id").eq("id", S.user.id).maybeSingle();
-  if(error){ return showError("No se pudo leer tu perfil: "+error.message); }
+  if(error){ return showError("No se pudo leer tu perfil. "+frase(error)); }
   S.perfil = perfil;
   $("#who").textContent = `${perfil?.nombre||S.user.email} · ${perfil?.rol||"?"}`;
   $("#logout").hidden=false;
@@ -71,7 +76,7 @@ async function renderHome(){
   const admin = S.perfil?.rol==="admin";
   const q = sb.from("organizaciones").select("id,nombre,tipo,zona,es_demo,nda_firmado,proyectos(id,nombre,tipo,estado,fecha_inicio,fecha_fin)").order("nombre");
   const { data:orgs, error } = await q;
-  if(error) return showError(error.message);
+  if(error) return showError(frase(error));
   if(!admin && orgs?.length===1 && orgs[0].proyectos?.length===1){ location.hash = `#/p/${orgs[0].proyectos[0].id}/cierre`; return; }
   app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><h1>${admin?"Cartera":"Tus proyectos"}</h1>${admin?`<a class="btn pri" href="#/nuevo">+ Nuevo cliente o proyecto</a>`:""}</div><p class="hook">${HOOK}</p>
   <div class="grid g2">${(orgs||[]).map(o=>`<div class="card">
@@ -89,7 +94,7 @@ async function renderProyecto(pid, tab){
   const admin = S.perfil?.rol==="admin";
   if(!admin && (tab==="hoja" || tab==="cargar")) tab = "cierre"; // pestañas solo de administrador: sin permiso se cae en Cierre
   const { data:p, error } = await sb.from("proyectos").select("*, organizaciones(id,nombre,zona,es_demo,nda_firmado)").eq("id",pid).maybeSingle();
-  if(error||!p) return showError(error?.message||"Proyecto no encontrado");
+  if(error||!p) return showError(error?frase(error):"Proyecto no encontrado");
   const tabs = [["cierre","Cierre · lo que te quedó"],["plan","Plan · lo que te va a quedar"],["mes","Avisos y sorpresas"],["lineas","Líneas y documentos"]];
   if(admin) tabs.push(["hoja","Hoja para el cliente"],["cargar","＋ Cargar (admin)"]);
   app.innerHTML = `<div class="crumb"><a href="#/">${admin?"Cartera":"Inicio"}</a> › ${esc(p.organizaciones?.nombre||"")}</div>
@@ -141,7 +146,7 @@ async function renderNuevo(){
     d.nda_firmado = !!e.target.nda_firmado.checked;
     $("#fnm").textContent = "Creando…";
     const { data:pid, error } = await sb.rpc("alta_proyecto", { d });
-    if(error){ $("#fnm").className="msg err"; $("#fnm").textContent = error.message; return; }
+    if(error){ $("#fnm").className="msg err"; $("#fnm").textContent = frase(error); return; }
     location.hash = `#/p/${pid}/cargar`;
   };
 }
@@ -230,7 +235,7 @@ async function tabCargar(p, panel){
   const org = p.organizaciones || {};
   const real = !org.es_demo;
   const [{ data:cat }, { data:hay, error:eh }] = await Promise.all([ sb.rpc("catalogo_familias"), sb.from("lineas").select("*, documentos(numero,tipo)").eq("proyecto_id",p.id) ]);
-  if(eh) return panel.innerHTML=`<div class="card err">${esc(eh.message)}</div>`;
+  if(eh) return panel.innerHTML=`<div class="card err">${esc(frase(eh))}</div>`;
   const conLote = (hay||[]).filter(l=>l.lote).sort((a,b)=>String(b.creado).localeCompare(String(a.creado)));
   const ultimo = conLote.length ? conLote.filter(l=>l.lote===conLote[0].lote) : [];
   const fams = (cat||[]).map(c=>c.familia);
@@ -255,14 +260,14 @@ async function tabCargar(p, panel){
       <button class="btn">Añadir sorpresa</button><div class="msg" id="fim"></div></form>
     </div>
 `;
-  const nda = $("#nda"); if(nda) nda.onclick = async ()=>{ if(!confirm("¿Confirmas que el NDA con esta organización está firmado por ambas partes?")) return; const { error } = await sb.rpc("marcar_nda",{ oid: org.id, firmado: true }); if(error) alert(error.message); else renderProyecto(p.id,"cargar"); };
+  const nda = $("#nda"); if(nda) nda.onclick = async ()=>{ if(!confirm("¿Confirmas que el NDA con esta organización está firmado por ambas partes?")) return; const { error } = await sb.rpc("marcar_nda",{ oid: org.id, firmado: true }); if(error) alert(frase(error)); else renderProyecto(p.id,"cargar"); };
   $("#fa").onsubmit = async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target).entries()); $("#fam").className="msg"; $("#fam").textContent="Creando acceso…";
     const { data, error } = await sb.functions.invoke("invitar-cliente", { body:{ email:f.email, nombre:f.nombre||undefined, org_id: org.id } });
-    if(error){ let m=error.message; try{ m=(await error.context.json()).error||m; }catch(_){} $("#fam").className="msg err"; $("#fam").textContent=m; return; }
+    if(error){ let m=""; try{ m=(await error.context.json()).error||m; }catch(_){} $("#fam").className="msg err"; $("#fam").textContent=m||frase(error); return; }
     $("#fam").textContent = `Hecho: ${data.email} ${data.existente?"(ya existía) ":""}tiene acceso a ${data.org}. Avísale de que entre en app.brainstreaming.tech.`; e.target.reset(); };
   $("#fi").onsubmit = async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target).entries());
     const { error } = await sb.from("incidencias").insert({ proyecto_id:p.id, titulo:f.titulo, detalle:f.detalle||null, importe_est:f.importe_est?Number(f.importe_est):null, asume:f.asume, estado:"abierta" });
-    $("#fim").className = error?"msg err":"msg"; $("#fim").textContent = error?error.message:"Añadida. Se verá en «Avisos y sorpresas»."; if(!error) e.target.reset(); };
+    $("#fim").className = error?"msg err":"msg"; $("#fim").textContent = error?frase(error):"Añadida. Se verá en «Avisos y sorpresas»."; if(!error) e.target.reset(); };
   $("#tx").oninput = e=>{ borrador("tx"+p.id, e.target.value.trim()?e.target.value:null); $("#pv").innerHTML=""; $("#imp").disabled=true; };
   let filas = [];
   const listo = ()=>{ const van = filas.filter(r=>!r.repetida || $("#rep")?.checked); $("#imp").disabled = !van.length || filas.some(r=>r.mal.length) || !$("#siniva")?.checked; return van; };
@@ -278,23 +283,23 @@ async function tabCargar(p, panel){
     <label class="chk"><input type="checkbox" id="siniva"> He comprobado que los precios van sin IVA</label></div>`;
     $("#siniva").onchange = listo; if(rep) $("#rep").onchange = listo; listo();
   };
-  const deshacer = async ids=>{ if(!confirm(`Se borrarán ${ids.length} líneas de este evento y se recalcularán los avisos. No se puede recuperar. ¿Seguir?`)) return; const { error } = await sb.rpc("borrar_lineas",{ ids }); if(error) return alert(error.message); tabCargar(p, panel); };
+  const deshacer = async ids=>{ if(!confirm(`Se borrarán ${ids.length} líneas de este evento y se recalcularán los avisos. No se puede recuperar. ¿Seguir?`)) return; const { error } = await sb.rpc("borrar_lineas",{ ids }); if(error) return alert(frase(error)); tabCargar(p, panel); };
   const du = $("#deshacer"); if(du) du.onclick = ()=>deshacer(ultimo.map(l=>l.id));
   $("#imp").onclick = async ()=>{
     const van = listo(); if($("#imp").disabled) return;
     $("#imp").disabled = true; $("#pv").insertAdjacentHTML("afterbegin", `<p class="msg" id="impm" role="status">Importando…</p>`);
     const { data, error } = await sb.rpc("importar_lineas", { pid:p.id, filas: van.map(r=>({ ...r.f, tipo:r.tipo, cantidad:conComa(r.q), dias:conComa(r.di), precio_unit:conComa(r.pu), fecha_documento:r.fecha||"", repetida:r.repetida?"si":"" })) });
-    if(error){ $("#impm").className="msg err"; $("#impm").textContent="No se ha importado nada. "+error.message; $("#imp").disabled=false; return; }
+    if(error){ $("#impm").className="msg err"; $("#impm").textContent="No se ha importado nada. "+frase(error); $("#imp").disabled=false; return; }
     borrador("tx"+p.id, null);
     const { data:n, error:ea } = await sb.rpc("calcular_avisos", { pid:p.id });
     await tabCargar(p, panel);
-    $("#pv").innerHTML = `<p class="msg" role="status">Importadas ${data.lineas} líneas · ${data.documentos_nuevos} documentos nuevos${data.repetidas?` · ${data.repetidas} repetidas que no se han cargado`:""} · ${ea?`<span class="neg">los avisos no se han calculado: ${esc(ea.message)}</span>`:`${n??0} avisos nuevos`}. <a href="#/p/${p.id}/lineas">Revisar las líneas →</a></p>`;
+    $("#pv").innerHTML = `<p class="msg" role="status">Importadas ${data.lineas} líneas · ${data.documentos_nuevos} documentos nuevos${data.repetidas?` · ${data.repetidas} repetidas que no se han cargado`:""} · ${ea?`<span class="neg">los avisos no se han calculado: ${esc(frase(ea))}</span>`:`${n??0} avisos nuevos`}. <a href="#/p/${p.id}/lineas">Revisar las líneas →</a></p>`;
   };
 }
 
 async function tabCierre(p, panel){
   const { data:c, error } = await sb.rpc("cierre_proyecto", { pid:p.id });
-  if(error) return panel.innerHTML=`<div class="card err">${esc(error.message)}</div>`;
+  if(error) return panel.innerHTML=`<div class="card err">${esc(frase(error))}</div>`;
   const m = c.margen_pct; const cls = m>=20?"pos":m>=15?"mid":"neg";
   const maxF = Math.max(...(c.por_familia||[]).map(f=>f.importe),1);
   panel.innerHTML = `<div class="grid g3">
@@ -313,15 +318,15 @@ async function tabCierre(p, panel){
 
 async function tabPlan(p, panel, admin){
   const { data:planes, error } = await sb.from("planes").select("*").eq("basado_en", p.id).order("creado",{ascending:false});
-  if(error) return panel.innerHTML=`<div class="card err">${esc(error.message)}</div>`;
+  if(error) return panel.innerHTML=`<div class="card err">${esc(frase(error))}</div>`;
   if(!planes?.length){
     panel.innerHTML = `<div class="card"><h2>Todavía no hay plan para el siguiente evento</h2><p class="sub">El plan parte del cierre: cada partida de este evento, con su precio de referencia donde hubo aviso confirmado, más un colchón de imprevistos.</p>${admin?`<button class="btn pri" id="gp">Generar plan con colchón del 8 %</button>`:`<p class="msg">Diego lo prepara tras el cierre.</p>`}</div>`;
-    if(admin) $("#gp").onclick = async ()=>{ const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:`${p.nombre} · siguiente edición (previsión)`, colchon:8 }); if(error) alert(error.message); else tabPlan(p,panel,admin); };
+    if(admin) $("#gp").onclick = async ()=>{ const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:`${p.nombre} · siguiente edición (previsión)`, colchon:8 }); if(error) alert(frase(error)); else tabPlan(p,panel,admin); };
     return;
   }
   const pl = planes[0];
   const [{ data:r, error:e1 }, { data:ls, error:e2 }] = await Promise.all([ sb.rpc("resumen_plan",{ plid:pl.id }), sb.from("plan_lineas").select("*").eq("plan_id",pl.id).order("importe",{ascending:false}) ]);
-  if(e1||e2) return panel.innerHTML=`<div class="card err">${esc((e1||e2).message)}</div>`;
+  if(e1||e2) return panel.innerHTML=`<div class="card err">${esc(frase(e1||e2))}</div>`;
   const res = r.resultado_previsto; const cls = res>=0 ? (res/(r.ingresos_previstos||1)>=0.15?"pos":"mid") : "neg";
   const rk = {asumir:"Asumir",vigilar:"Vigilar",mitigar:"Mitigar"};
   panel.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(pl.nombre)}</h2><div class="meta" style="color:var(--tx2)">Estado: ${esc(pl.estado)} · colchón ${pct(r.colchon_pct)} ${pl.fecha_prevista?" · fecha prevista "+fecha(pl.fecha_prevista):""} · generado el ${new Date(pl.creado).toLocaleDateString("es-ES")}</div>${admin?`<button class="btn sm" id="gp2" style="margin-top:10px">Generar de nuevo con los avisos de hoy</button><div class="msg">El plan no cambia solo: si confirmas o descartas avisos después, genéralo otra vez. El anterior se conserva.</div>`:""}</div>
@@ -335,14 +340,14 @@ async function tabPlan(p, panel, admin){
     <p class="msg"><b>Asumir:</b> precio en línea con el sector. <b>Vigilar:</b> pide una segunda oferta antes de firmar. <b>Mitigar:</b> hubo aviso confirmado: ya va al precio de referencia; cámbialo de proveedor o negocia.</p></div>
     <div class="card"><h2>Partidas del plan</h2><table><tr><th>Partida</th><th>Riesgo</th><th class="n">Importe</th></tr>${(ls||[]).map(l=>`<tr><td>${esc(l.descripcion)}<div class="meta" style="color:var(--tx2);font-size:12px">${esc(l.familia)} · ${l.cantidad} ${esc(l.unidad)} × ${l.dias} d × ${eur2(l.precio_unit)}${l.nota?" · "+esc(l.nota):""}</div></td><td><span class="pill ${l.riesgo==="mitigar"?"alta":l.riesgo==="vigilar"?"media":""}">${rk[l.riesgo]||esc(l.riesgo)}</span></td><td class="n">${eur(l.importe)}</td></tr>`).join("")}</table></div>
   </div>`;
-  const g2 = $("#gp2"); if(g2) g2.onclick = async ()=>{ g2.disabled=true; const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:pl.nombre, colchon:Number(pl.colchon_pct) }); if(error){ alert(error.message); g2.disabled=false; } else tabPlan(p,panel,admin); };
+  const g2 = $("#gp2"); if(g2) g2.onclick = async ()=>{ g2.disabled=true; const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:pl.nombre, colchon:Number(pl.colchon_pct) }); if(error){ alert(frase(error)); g2.disabled=false; } else tabPlan(p,panel,admin); };
 }
 
 async function tabMes(p, panel, admin){
   const [{ data:av, error:e1 }, { data:inc, error:e2 }] = await Promise.all([
     sb.from("avisos").select("*").eq("proyecto_id",p.id).not("codigo","like","%-OLD").order("eur_riesgo",{ascending:false}),
     sb.from("incidencias").select("*").eq("proyecto_id",p.id).neq("estado","rechazada").order("importe_est",{ascending:false}) ]);
-  if(e1||e2) return panel.innerHTML=`<div class="card err">${esc((e1||e2).message)}</div>`;
+  if(e1||e2) return panel.innerHTML=`<div class="card err">${esc(frase(e1||e2))}</div>`;
   // De dónde sale cada referencia: interno. La tabla solo la lee el administrador (RLS).
   const org = {};
   if(admin && av?.length){ const { data:og } = await sb.from("avisos_origen").select("aviso_id,partida_ref,nivel,zona_ref").in("aviso_id", av.map(a=>a.id)); (og||[]).forEach(o=>{ org[o.aviso_id]=o; }); }
@@ -365,8 +370,8 @@ async function tabMes(p, panel, admin){
       if(!admin && !j.trim()){ alert("Escribe la justificación."); return; }
       if(j.trim()) args.justificacion = j.trim().slice(0,2000);
     }
-    b.disabled=true; const { error } = await sb.rpc("estado_aviso", args); if(error) alert(error.message); tabMes(p,panel,admin); });
-  const rc = $("#recalc"); if(rc) rc.onclick = async ()=>{ rc.disabled=true; const { data, error } = await sb.rpc("calcular_avisos",{ pid:p.id }); if(error) alert(error.message); else tabMes(p,panel,admin); };
+    b.disabled=true; const { error } = await sb.rpc("estado_aviso", args); if(error) alert(frase(error)); tabMes(p,panel,admin); });
+  const rc = $("#recalc"); if(rc) rc.onclick = async ()=>{ rc.disabled=true; const { data, error } = await sb.rpc("calcular_avisos",{ pid:p.id }); if(error) alert(frase(error)); else tabMes(p,panel,admin); };
 }
 
 // ---------- ADMIN: hoja de revisión que recibe el cliente (se guarda como PDF desde el navegador)
@@ -404,10 +409,10 @@ async function tabHoja(p, panel){
     sb.from("planes").select("*").eq("basado_en",p.id).order("creado",{ascending:false}).limit(1),
     sb.from("hojas_revision").select("comentario,puntos").eq("proyecto_id",p.id).maybeSingle(),
     sb.rpc("cobertura_referencia",{ pid:p.id }) ]);
-  const err = [rc,ra,rl,rd,ri,rp,rh,rb].find(x=>x.error); if(err) return panel.innerHTML=`<div class="card err">${esc(err.error.message)}</div>`;
+  const err = [rc,ra,rl,rd,ri,rp,rh,rb].find(x=>x.error); if(err) return panel.innerHTML=`<div class="card err">${esc(frase(err.error))}</div>`;
   const c = rc.data, inc = ri.data||[], pl = rp.data?.[0];
   const linea = Object.fromEntries((rl.data||[]).map(l=>[l.id,l])), docs = Object.fromEntries((rd.data||[]).map(d=>[d.id,d]));
-  let plan = null; if(pl){ const r = await sb.rpc("resumen_plan",{ plid:pl.id }); if(r.error) return panel.innerHTML=`<div class="card err">${esc(r.error.message)}</div>`; plan = r.data; }
+  let plan = null; if(pl){ const r = await sb.rpc("resumen_plan",{ plid:pl.id }); if(r.error) return panel.innerHTML=`<div class="card err">${esc(frase(r.error))}</div>`; plan = r.data; }
   const noCuenta = new Set(c.no_cuentan||[]), cob = rb.data||{};
   const av = (ra.data||[]).filter(a=>!noCuenta.has(a.linea_id));
   const conf = av.filter(a=>a.estado==="confirmado"), det = av.filter(a=>a.estado==="detectado"&&Number(a.eur_riesgo)>0), just = av.filter(a=>a.estado==="justificado"&&Number(a.eur_riesgo)>0);
@@ -472,16 +477,16 @@ async function tabHoja(p, panel){
   const puntos = ()=> pun.value.split("\n").map(x=>x.replace(/^\s*(?:[-•·]|\d+[.)])\s+/,"").trim()).filter(Boolean);
   const ver = ()=>{ $("#h-vcom").textContent = com.value.trim(); $("#h-vcom").hidden = !com.value.trim(); const ps=puntos(); $("#h-vpun").innerHTML = ps.map(x=>`<li>${entero(esc(x))}</li>`).join(""); $("#h-spun").hidden = !ps.length; };
   com.oninput = pun.oninput = ()=>{ borrador("h"+p.id,{ comentario:com.value, puntos:pun.value }); ver(); msg("Cambios sin guardar."); }; ver(); if(borrador("h"+p.id)) msg("Cambios sin guardar.");
-  const hp = $("#h-plan"); if(hp) hp.onclick = async ()=>{ hp.disabled=true; const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:pl.nombre, colchon:Number(pl.colchon_pct) }); if(error){ msg("No se ha actualizado: "+error.message); hp.disabled=false; } else tabHoja(p, panel); };
+  const hp = $("#h-plan"); if(hp) hp.onclick = async ()=>{ hp.disabled=true; const { error } = await sb.rpc("generar_plan",{ pid:p.id, nombre_plan:pl.nombre, colchon:Number(pl.colchon_pct) }); if(error){ msg("No se ha actualizado. "+frase(error)); hp.disabled=false; } else tabHoja(p, panel); };
   $("#h-prop").onclick = ()=>{ const ya=puntos(); const nuevos=proponerPuntos(conf,inc,Object.fromEntries(Object.entries(linea).filter(([k])=>!noCuenta.has(k))),docs).filter(x=>!ya.includes(x)); pun.value=[...ya,...nuevos].join("\n"); if(nuevos.length) borrador("h"+p.id,{ comentario:com.value, puntos:pun.value }); ver(); msg(nuevos.length?`${nuevos.length} puntos propuestos: repásalos y guarda.`:"No hay puntos nuevos que proponer."); };
-  const guardar = async ()=>{ const hoja={ comentario:com.value.trim(), puntos:pun.value.trim() }; const { data, error } = await sb.from("hojas_revision").upsert({ proyecto_id:p.id, comentario:hoja.comentario, puntos:hoja.puntos, actualizado:new Date().toISOString() }, { onConflict:"proyecto_id" }).select("proyecto_id"); if(error||!data?.length){ msg("No se ha guardado: "+(error?.message||"sin permiso")); return false; } borrador("h"+p.id,null); msg("Guardado."); return true; };
+  const guardar = async ()=>{ const hoja={ comentario:com.value.trim(), puntos:pun.value.trim() }; const { data, error } = await sb.from("hojas_revision").upsert({ proyecto_id:p.id, comentario:hoja.comentario, puntos:hoja.puntos, actualizado:new Date().toISOString() }, { onConflict:"proyecto_id" }).select("proyecto_id"); if(error||!data?.length){ msg("No se ha guardado: "+(error?frase(error):"sin permiso")); return false; } borrador("h"+p.id,null); msg("Guardado."); return true; };
   $("#h-save").onclick = guardar;
   const fp = $("#h-pru"); if(fp) fp.onsubmit = async e=>{ e.preventDefault();
     for(const i of fp.querySelectorAll("input[data-l]")){ const v=i.value.trim(); if(!v) continue;
       const { data, error } = await sb.from("lineas").update({ origen:v }).eq("id",i.dataset.l).select("id");
-      if(error||!data?.length) return msg("No se ha guardado: "+(error?.message||"sin permiso")); }
+      if(error||!data?.length) return msg("No se ha guardado: "+(error?frase(error):"sin permiso")); }
     if(await guardar()) tabHoja(p, panel); };
-  $("#h-pdf").onclick = async ()=>{ if(!await guardar()) return; const t=document.title; document.title = `Hoja de revision - ${p.nombre}`.replace(/[^\p{L}\p{N} ._-]/gu,"").trim(); window.print(); document.title=t; };
+  $("#h-pdf").onclick = async ()=>{ if(!await guardar()) return; const t=document.title; await Promise.all(['700 20px Aleo','400 14px Poppins','600 14px Poppins'].map(f=>document.fonts.load(f).catch(()=>{}))); document.title = `Hoja de revision - ${p.nombre}`.replace(/[^\p{L}\p{N} ._-]/gu,"").trim(); window.print(); document.title=t; };
 }
 
 async function tabLineas(p, panel, admin){
@@ -489,7 +494,7 @@ async function tabLineas(p, panel, admin){
     sb.from("lineas").select("*, documentos(numero,tipo)").eq("proyecto_id",p.id).order("tipo").order("importe",{ascending:false}),
     sb.from("documentos").select("*").eq("proyecto_id",p.id).order("fecha"),
     sb.rpc("cierre_proyecto",{ pid:p.id }) ]);
-  if(e1||e2||e3) return panel.innerHTML=`<div class="card err">${esc((e1||e2||e3).message)}</div>`;
+  if(e1||e2||e3) return panel.innerHTML=`<div class="card err">${esc(frase(e1||e2||e3))}</div>`;
   const noCuenta = new Set(ci?.no_cuentan||[]), decidir = new Set(ci?.por_decidir||[]);
   const compra = (ls||[]).filter(l=>l.tipo==="compra"), venta=(ls||[]).filter(l=>l.tipo==="venta");
   const row = l => `<tr><td>${esc(l.descripcion)}<div class="meta" style="color:var(--tx2);font-size:12px">${esc(l.familia)}${l.proveedor?" · "+esc(l.proveedor):""}${l.documentos?" · "+esc(l.documentos.numero)+(l.origen?", "+esc(l.origen):""):" · sin documento"}${noCuenta.has(l.id)?` <span class="pill">${l.cuenta==="no"?"Marcada para que no sume":"Presupuesto ya facturado: no suma"}</span>`:""}</div>${admin&&decidir.has(l.id)?`<div class="msg mid">Este proveedor ya ha facturado, pero no veo esta partida en sus facturas. Ahora suma.</div><button class="btn sm" data-c="si" data-l="${esc(l.id)}">Es un gasto aparte: suma</button> <button class="btn sm" data-c="no" data-l="${esc(l.id)}">Ya está en la factura: no suma</button>`:""}${admin?`<div style="margin-top:4px"><button class="btn sm" data-ed="${esc(l.id)}" aria-label="Editar ${esc(l.descripcion)}">Editar</button> <button class="btn sm" data-del="${esc(l.id)}" aria-label="Borrar ${esc(l.descripcion)}">Borrar</button></div>`:""}</td><td class="n">${l.cantidad} ${esc(l.unidad)} × ${l.dias} d</td><td class="n">${eur2(l.precio_unit)}</td><td class="n">${eur(l.importe)}</td></tr>`;
@@ -506,11 +511,11 @@ async function tabLineas(p, panel, admin){
       if(malo){ $("#fem").className="msg err"; $("#fem").textContent=`No se entiende «${f[malo[0]]}» en ${malo[1].toLowerCase()}.`; return; }
       const cambios = Object.fromEntries(campos.filter(([k,,v])=>f[k]!==String(v??"")).map(([k])=>[k,f[k]]));
       if(!Object.keys(cambios).length){ ed.innerHTML=""; return; }
-      const { error } = await enviar(cambios, f); if(error){ $("#fem").className="msg err"; $("#fem").textContent="No se ha guardado: "+error.message; } else otra(); };
+      const { error } = await enviar(cambios, f); if(error){ $("#fem").className="msg err"; $("#fem").textContent="No se ha guardado. "+frase(error); } else otra(); };
   };
   const de = id => (ls||[]).find(l=>l.id===id);
-  panel.querySelectorAll("[data-c]").forEach(b=>b.onclick = async ()=>{ b.disabled=true; const { error } = await sb.rpc("editar_linea",{ lid:b.dataset.l, d:{ cuenta:b.dataset.c } }); if(error){ alert(error.message); b.disabled=false; } else otra(); });
-  panel.querySelectorAll("[data-del]").forEach(b=>b.onclick = async ()=>{ const l=de(b.dataset.del); if(!confirm(`¿Borrar «${l.descripcion}» (${eur2(l.importe)})? No se puede recuperar.`)) return; const { error } = await sb.rpc("borrar_lineas",{ ids:[l.id] }); if(error) alert(error.message); else otra(); });
+  panel.querySelectorAll("[data-c]").forEach(b=>b.onclick = async ()=>{ b.disabled=true; const { error } = await sb.rpc("editar_linea",{ lid:b.dataset.l, d:{ cuenta:b.dataset.c } }); if(error){ alert(frase(error)); b.disabled=false; } else otra(); });
+  panel.querySelectorAll("[data-del]").forEach(b=>b.onclick = async ()=>{ const l=de(b.dataset.del); if(!confirm(`¿Borrar «${l.descripcion}» (${eur2(l.importe)})? No se puede recuperar.`)) return; const { error } = await sb.rpc("borrar_lineas",{ ids:[l.id] }); if(error) alert(frase(error)); else otra(); });
   panel.querySelectorAll("[data-ed]").forEach(b=>b.onclick = ()=>{ const l=de(b.dataset.ed);
     formu(`Editar «${l.descripcion}»`, [["descripcion","Descripción",l.descripcion],["familia","Familia",l.familia],["proveedor","Proveedor",l.proveedor],["cantidad","Cantidad",conComa(l.cantidad)],["unidad","Unidad",l.unidad],["dias","Días",conComa(l.dias)],["precio_unit","Precio sin IVA",conComa(l.precio_unit)],["origen","Dónde está en el documento",l.origen],["cuenta","¿Suma?",l.cuenta,{"":"Automático",si:"Sí, siempre",no:"No"}]],
       "Si cambias descripción, familia, unidad, cantidad, días o precio, su aviso se calcula de nuevo y tendrás que volver a decidirlo.", cambios=>sb.rpc("editar_linea",{ lid:l.id, d:cambios })); });
